@@ -120,7 +120,7 @@ function fetchToFile(rawUrl, dest, { headers = {}, maxBytes = MAX_BYTES, redirec
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
         res.resume();
         if (!redirects) return reject(new Error('too many redirects'));
-        const next = new URL(res.headers.location, u);
+        let next; try { next = new URL(res.headers.location, u); } catch { return reject(new Error('artifact_url redirects to something that is not a URL')); }
         // Credentials go to the host they were meant for, never along a redirect elsewhere
         // (GitHub sends release downloads on to a storage host).
         const keep = next.host === u.host ? headers : {};

@@ -48,12 +48,16 @@ if (!has('--no-docker')) {
   const docker = (a, opt = {}) => spawnSync('docker', a, { stdio: 'inherit', ...opt });
   if (docker(['info'], { stdio: 'ignore' }).status !== 0) die('Docker is not running (or not installed). Start it and run this again.');
   const base = `${config.DOCKER_PREFIX}-builder-gradle:latest`;
-  for (const b of new Set(['gradle', ...extra])) {
+  // Each image carries a hash of its files (and of the image below it), so an update of this repository rebuilds it.
+  const files = (b) => fs.readdirSync(path.join(__dirname, 'builder', b)).sort().map((f) => f + fs.readFileSync(path.join(__dirname, 'builder', b, f), 'utf8')).join();
+  const hash = (b) => crypto.createHash('sha256').update(files('gradle') + (b === 'gradle' ? '' : files(b))).digest('hex').slice(0, 16);
+  const made = (b) => { const r = spawnSync('docker', ['image', 'inspect', '-f', '{{index .Config.Labels "store.source"}}', `${config.DOCKER_PREFIX}-builder-${b}:latest`]); return r.status === 0 ? r.stdout.toString().trim() : null; };
+  for (const b of new Set(['gradle', ...extra, ...['gradle-jdk21', 'flutter'].filter((x) => made(x) !== null)])) {
     const image = `${config.DOCKER_PREFIX}-builder-${b}:latest`;
-    if (!has('--rebuild') && docker(['image', 'inspect', image], { stdio: 'ignore' }).status === 0) { console.log(`✓ builder "${b}" is ready`); continue; }
+    if (!has('--rebuild') && made(b) === hash(b)) { console.log(`✓ builder "${b}" is ready`); continue; }
     console.log(`… building "${b}". The first time this downloads 1 to 3 GB.`);
     const r = docker(['build', '--platform', config.BUILDER_PLATFORM, ...(has('--rebuild') ? ['--no-cache'] : []),
-      ...(b === 'gradle' ? [] : ['--build-arg', `BASE=${base}`]), '-t', image, path.join(__dirname, 'builder', b)]);
+      ...(b === 'gradle' ? [] : ['--build-arg', `BASE=${base}`]), '--label', `store.source=${hash(b)}`, '-t', image, path.join(__dirname, 'builder', b)]);
     if (r.status !== 0) die(`the "${b}" builder image did not build, see above`);
     // the volume keeps the old SDK otherwise; it fails harmlessly when there is none
     if (has('--rebuild')) docker(['volume', 'rm', `${config.DOCKER_PREFIX}-sdk-${b}`], { stdio: 'ignore' });

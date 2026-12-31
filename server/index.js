@@ -8,6 +8,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { pipeline } = require('stream');
 const config = require('./config');
 if (config.ADMIN_TOKEN.length < 32) { console.error('ADMIN_TOKEN is missing or too short. Run "node setup.js" first.'); process.exit(1); }
 const db = require('./db');
@@ -59,7 +60,7 @@ function serveFile(req, res, file, type, { cache = 'no-store', name } = {}) {
   head['content-length'] = String(end - start + 1);
   res.writeHead(code, head);
   if (req.method === 'HEAD') return res.end();
-  fs.createReadStream(file, { start, end }).on('error', () => res.destroy()).pipe(res);
+  pipeline(fs.createReadStream(file, { start, end }), res, () => {});   // also closes the file when the visitor leaves
 }
 const TYPES = { apk: 'application/vnd.android.package-archive', dmg: 'application/x-apple-diskimage', zip: 'application/zip', deb: 'application/vnd.debian.binary-package' };
 const serveBuild = (req, res, b, slug) => (b?.artifact_path
@@ -235,12 +236,12 @@ const handler = (isPublic) => async (req, res) => {
   try {
     let url, parts;
     try { url = new URL(req.url, 'http://store'); parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent); } catch { throw fail(400, 'bad address'); }
+    const why = isPublic ? auth.unknownHost(req) : auth.foreign(req);
+    if (why) throw fail(403, why);
     if (parts[0] === 'api' && parts[1] === 'v1') return await api.handle(req, res, url, parts, { send, base: reqBase(req), adminAllowed: !isPublic });
     if ((await openRoutes(req, res, url, parts, isPublic)) !== false) return;
     if (isPublic) throw fail(404, 'not found');
 
-    const why = auth.foreign(req);
-    if (why) throw fail(403, why);
     const at = `${req.method} ${url.pathname}`;
     if (at === 'GET /admin') return page(res, auth.isAdmin(req) ? 'index.html' : 'login.html');
     if (at === 'GET /share.js') return serveFile(req, res, path.join(WEB, 'share.js'), 'text/javascript; charset=utf-8', { cache: 'no-cache' });

@@ -39,7 +39,7 @@ async function extractIcon(apk, out) {
       .sort((a, b) => rank(a.cfg) - rank(b.cfg))[0]?.p;
   }
   if (!entry) return false;
-  const bytes = await sh('unzip', ['-p', apk, entry], { binary: true });
+  const bytes = await sh('unzip', ['-p', apk, entry], { binary: true, max: 8 * 1048576 });
   if (!sniffImage(bytes)) return false;
   fs.writeFileSync(out + path.extname(entry).toLowerCase(), bytes);
   return true;
@@ -91,7 +91,7 @@ async function publicStores(a) {
   const p = (await playRows()).find((r) => r.app_id === a.id);
   if (p?.track) out.push({
     store: 'google_play', name: 'Google Play', live: p.track === 'production', status: PLAY_LABEL[p.track] || p.track,
-    // Play release names can be "scanner-1.0.3-4" (our uploader) or "1.1.1 (27)"; show the version.
+    // Play release names can be "notes-1.0.3-4" or "1.1.1 (27)"; show the version.
     track: p.track, version: (p.version_name || '').match(/\d+(\.\d+)+/)?.[0] || p.version_name || null, package_name: p.package_name,
     url: p.track === 'production' ? `https://play.google.com/store/apps/details?id=${encodeURIComponent(p.package_name)}` : null,
     checked_at: p.checked_at,

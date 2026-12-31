@@ -191,7 +191,7 @@ async function listing(slug) {
 }
 async function tokens(made) {
   const [list, audit] = await Promise.all([api('/tokens'), api('/audit?limit=25')]);
-  const el = drawer('Upload tokens', `<p class="ver">For GitHub Actions or a script that sends finished builds. A token can only add builds to the apps you name.</p>
+  const el = drawer('Upload tokens', `<p class="ver">For GitHub Actions or a script that sends finished builds. A token can add builds and change the store page, only for the apps you name.</p>
     ${made ? `<div class="app"><b>Copy it now, it is not shown again:</b><pre style="user-select:all;padding:8px 0;word-break:break-all">${esc(made.token)}</pre></div>` : ''}
     <form id="tf" class="pair" style="align-items:end"><div><label>Name<input name="name" required placeholder="github-my-app"></label></div><div><label>Apps (or * for all)<input name="apps" required placeholder="my-app"></label></div><button class="primary">Create</button></form>
     <div class="scroll"><table><tr><th>Name</th><th>Apps</th><th>Last used</th><th></th></tr>${list.map((t) => `<tr><td>${esc(t.name)}</td><td>${esc(t.apps)}</td><td>${t.last_used_at ? esc(when(t.last_used_at)) : 'never'}</td>

@@ -142,7 +142,7 @@
     }
 
     const ready = (d) => {
-      main.innerHTML = `<div class="done" role="status"><div class="tick">${I.ok}</div><b>Link ready</b><span>${pick.once === '1' ? 'One download' : 'No download limit'} · ${d.expires_at ? 'until ' + esc(day(d.expires_at)) : 'no end date'}</span></div>
+      main.innerHTML = `<div class="done" role="status"><div class="tick">${I.ok}</div><b>Link ready</b><span>${pick.once === '1' ? 'One-time link' : 'No download limit'} · ${d.expires_at ? 'until ' + esc(day(d.expires_at)) : 'no end date'}</span></div>
         <input class="url" id="shr-url" readonly aria-label="Link" value="${esc(d.url)}">
         <div class="row"><button type="button" class="b${navigator.share ? '' : ' go'}" id="shr-copy">${I.copy}Copy</button>${navigator.share ? `<button type="button" class="b go" id="shr-send">${I.send}Send</button>` : ''}</div>
         <p class="hint">${I.link}Copy it now. It won’t be shown again.</p>`;

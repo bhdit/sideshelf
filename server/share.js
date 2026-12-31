@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
+const { pipeline } = require('stream');
 const { Worker } = require('worker_threads');
 const db = require('./db');
 const config = require('./config');
@@ -144,8 +145,7 @@ function serveFile(req, res, r) {
   const live = r.sid && sqlite.prepare(`select 1 from shares where id = ? and revoked_at is null and (expires_at is null or expires_at > ?)`);
   let sinceCheck = 0;
   if (live) rs.on('data', (c) => { sinceCheck += c.length; if (sinceCheck >= 4 * 1024 * 1024) { sinceCheck = 0; if (!live.get(r.sid, nowIso())) { rs.destroy(); res.destroy(); } } });
-  rs.on('error', () => res.destroy());
-  rs.pipe(res);
+  pipeline(rs, res, () => {});
 }
 
 function publicServer() {

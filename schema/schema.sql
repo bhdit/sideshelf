@@ -85,6 +85,8 @@ select * from (
 -- The first properly signed build of an app on a platform pins its package id and signer; a later
 -- build that differs is refused here, whatever wrote it. Android checks the signer on update but
 -- not on a fresh install, so without this a leaked upload token could ship a look-alike.
+-- Every app built here has the same signer, so a package id also belongs to one app only: otherwise one
+-- project could replace another on people's phones.
 -- A debug-signed APK never sets the pin, and is refused once a real key is pinned.
 create table if not exists app_identity (
   app_id         integer not null references apps(id) on delete cascade,
@@ -105,6 +107,8 @@ begin
   select raise(abort, 'identity: the package id differs from this app''s earlier builds')
   from app_identity i where i.app_id = new.app_id and i.platform = new.platform
     and i.package_name is not null and new.package_name is not null and new.package_name <> i.package_name;
+  select raise(abort, 'identity: another app in this store already has this package id')
+  from app_identity i where i.app_id <> new.app_id and i.platform = new.platform and i.package_name = new.package_name;
 end;
 drop trigger if exists builds_identity_pin_ins;
 create trigger builds_identity_pin_ins after insert on builds
@@ -123,6 +127,8 @@ begin
   select raise(abort, 'identity: the package id differs from this app''s earlier builds')
   from app_identity i where i.app_id = new.app_id and i.platform = new.platform
     and i.package_name is not null and new.package_name is not null and new.package_name <> i.package_name;
+  select raise(abort, 'identity: another app in this store already has this package id')
+  from app_identity i where i.app_id <> new.app_id and i.platform = new.platform and i.package_name = new.package_name;
 end;
 drop trigger if exists builds_identity_pin_upd;
 create trigger builds_identity_pin_upd after update of status on builds

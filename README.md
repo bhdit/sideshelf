@@ -2,6 +2,8 @@
 
 Your own app store. Point it at a project, and it builds, signs, hosts and shares the app from one small server you run yourself.
 
+![The store page on a phone, an app's page, and the admin side](docs/store.png)
+
 - **Builds** Android apps from a Git repository or a local folder: native, Flutter, React Native, Capacitor
 - **Signs** them with your key, in a separate container your project's build scripts never touch
 - **Hosts** them on a clean store page: open it on your phone, tap Install
@@ -96,10 +98,10 @@ The store page has **no sign-in**: everyone who can reach port 8097 can install 
 ## Security
 
 - The signing key is never in the container that runs your project's code. Signing happens in a second container without network.
-- The first build fixes an app's package name and signer. A later file that differs is refused.
+- The first build fixes an app's package name and signer. A later file that differs is refused, and no other app can take that name.
 - Upload tokens work only for the apps you name. Tokens and share links are stored as hashes and shown once.
-- Before a file is shared, it is searched for passwords and API keys. If one is found, there is no link.
-- A build still **runs the project's code**, with internet access and a download cache shared between projects. Only build projects you trust.
+- Before a file is shared, it is searched for well-known kinds of API keys and private keys. If one is found, there is no link. It cannot find every secret.
+- A build still **runs the project's code**, with internet access. It can change a local source folder, and all projects share one Gradle cache, so a bad project can affect the builds of others. Only build projects you trust. To empty the cache: `docker volume rm sideshelf-gradle-cache sideshelf-pub-cache`.
 
 Found a hole? Please report it privately, through *Security → Report a vulnerability* on GitHub.
 

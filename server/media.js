@@ -25,6 +25,7 @@ const db = require('./db');
 
 const { MEDIA_DIR } = require('./config');
 const sourceDir = require('./source');
+const { childEnv } = require('./apk');
 const NEW_DAYS = 14;
 const IMG = /\.(png|jpe?g|webp)$/i;
 const VID = /\.(mp4|m4v|mov)$/i;
@@ -33,7 +34,7 @@ const tool = (name) => ['/opt/homebrew/bin/' + name, '/usr/local/bin/' + name, '
 const FFPROBE = tool('ffprobe'), FFMPEG = tool('ffmpeg'), SIPS = '/usr/bin/sips';   // sips: macOS's own image tool
 
 const run = (cmd, args, timeout = 60000) => new Promise((resolve, reject) =>
-  execFile(cmd, args, { timeout, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
+  execFile(cmd, args, { timeout, maxBuffer: 16 * 1024 * 1024, env: childEnv() }, (err, stdout, stderr) => {
     if (err) {
       // ENOENT = the tool itself is missing: an environment fault, not a bad file.
       if (err.code === 'ENOENT') return reject(Object.assign(new Error(`${cmd} not found`), { env: true }));

@@ -11,16 +11,18 @@ function childEnv(extra = {}) {
   for (const k of ['ADMIN_TOKEN', 'KEYSTORE_PASS', 'KEY_PASS']) delete e[k];
   return { ...e, ...extra };
 }
-function sh(cmd, args, { timeout = 180_000, binary = false } = {}) {
+function sh(cmd, args, { timeout = 180_000, binary = false, max = 128 * 1048576 } = {}) {
   return new Promise((resolve, reject) => {
     const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: childEnv() });
-    const out = [], err = [];
+    const out = [], err = []; let size = 0, over = false;
+    const keep = (to) => (d) => { size += d.length; if (size > max) { over = true; p.kill('SIGKILL'); } else to.push(d); };
     const t = setTimeout(() => p.kill('SIGKILL'), timeout);
-    p.stdout.on('data', (d) => out.push(d));
-    p.stderr.on('data', (d) => err.push(d));
+    p.stdout.on('data', keep(out));
+    p.stderr.on('data', keep(err));
     p.on('error', (e) => { clearTimeout(t); reject(e.code === 'ENOENT' ? new Error(`${cmd} is not installed`) : e); });
     p.on('close', (code, sig) => {
       clearTimeout(t);
+      if (over) return reject(new Error(`${path.basename(cmd)}: more than ${Math.round(max / 1048576)} MB of output`));
       const stdout = Buffer.concat(out);
       if (code === 0) return resolve(binary ? stdout : stdout.toString());
       const said = (Buffer.concat(err).toString() || stdout.toString()).trim().slice(0, 400);

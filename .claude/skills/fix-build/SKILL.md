@@ -14,6 +14,7 @@ description: Find out why a build in this Sideshelf store failed and fix the cau
 | `Docker is not running` | Start Docker |
 | `builder image missing`, `no signing key` | Run the `node setup.js` command it names |
 | `git clone failed` | The store's user cannot read the repository: check the address and SSH key |
+| `submodule could not be fetched` | Only public `https` submodules work, on purpose. Private ones: use a `local` source folder |
 | `git has no branch, tag or commit` | Wrong `default_ref` or `ref`, or not pushed |
 | `no gradlew in the project` | Commit the Gradle wrapper, or this is not an Android project root |
 | `Task '…' not found` | Wrong `gradle_task`: flavours change the name. Search the log for `Some candidates are` |

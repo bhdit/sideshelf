@@ -32,7 +32,7 @@ curl -fsS -X POST -H "Authorization: Bearer $STORE_TOKEN" -T app-release.apk \
 | `GET /api/v1/builds/<id>` | One build: `running`, `success` or `failed` with the `error` |
 | `POST /api/v1/apps/<slug>/listing` | Store page: `short_description`, `full_description`, `changelog` with `version_code`, `screenshots` (base64) |
 
-Rules for every file: the package name and signer must match the app's first build, and the version code may not be lower than the newest one published.
+Rules: the package name and signer of an `.apk` or `.ipa` must match the app's first build, and a version code may not be lower than the newest one published. Desktop files and `.aab` are stored without checking who signed them.
 
 ## Store page from the project
 

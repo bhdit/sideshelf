@@ -33,6 +33,8 @@ module.exports = {
   // Host names the admin port answers to (stops DNS rebinding). Add yours when it sits behind a proxy.
   ADMIN_HOSTS: new Set((env('ADMIN_HOSTS') ? env('ADMIN_HOSTS').split(',') : [])
     .concat(`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`).map((s) => s.trim().toLowerCase()).filter(Boolean)),
+  // Host names the store page answers to, besides PUBLIC_BASE, IP addresses and local names.
+  PUBLIC_HOSTS: new Set([new URL(env('PUBLIC_BASE', 'http://localhost')).hostname, ...env('PUBLIC_HOSTS').split(',')].map((s) => s.trim().toLowerCase()).filter(Boolean)),
   DB_PATH: path.join(DATA_DIR, 'store.db'),
   BACKUP_DIR: dir('backup'), ARTIFACTS_DIR: dir('artifacts'), WORKSPACES_DIR: dir('workspaces'),
   OUT_DIR: dir('out'), LOGS_DIR: dir('logs'), ICON_DIR: dir('icons'), MEDIA_DIR: dir('media'),

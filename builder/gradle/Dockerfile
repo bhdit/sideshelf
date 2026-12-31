@@ -21,8 +21,8 @@ RUN (yes | sdkmanager --licenses >/dev/null 2>&1 || true) \
 RUN cp -r ${ANDROID_SDK_ROOT}/build-tools/36.0.0 /opt/signing-tools
 
 # Node.js, for Capacitor and React Native projects
-COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
-COPY --from=node:22-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+COPY --from=node:24-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:24-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN for c in npm npx; do ln -s ../lib/node_modules/npm/bin/$c-cli.js /usr/local/bin/$c; done \
     && ln -s ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack && node --version && npm --version
 

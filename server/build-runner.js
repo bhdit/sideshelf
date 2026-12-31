@@ -40,17 +40,23 @@ async function prepareSource(app, ref, log) {
   }
   const ws = path.join(config.WORKSPACES_DIR, app.slug);
   const git = (...a) => run('git', ['-C', ws, ...a], log);
-  let have = null;
-  try { have = execFileSync('git', ['-C', ws, 'remote', 'get-url', 'origin'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
-  if (!fs.existsSync(path.join(ws, '.git')) || have !== app.repo_url) {
-    fs.rmSync(ws, { recursive: true, force: true });
-    if (await run('git', ['clone', '--', app.repo_url, ws], log)) throw new Error('git clone failed: check the address, and that this computer may read the repository');
-  } else if (await git('fetch', '--all', '--tags', '--prune', '--force')) throw new Error('git fetch failed');
-  await git('reset', '--hard');
+  // A new clone every time. The last build could write to this folder, .git included, and git runs
+  // hooks and commands it finds there: used again, it would let a project run code outside its container.
+  fs.rmSync(ws, { recursive: true, force: true });
+  if (await run('git', ['clone', '--', app.repo_url, ws], log)) throw new Error('git clone failed: check the address, and that this computer may read the repository');
   // a branch means its newest commit on the server; a tag or commit id is used as it is
   const remote = ok('git', ['-C', ws, 'rev-parse', '--verify', '--quiet', `refs/remotes/origin/${ref}`]);
   if (await git('checkout', '--detach', '--force', remote ? `origin/${ref}` : ref)) throw new Error(`git has no branch, tag or commit "${ref}"`);
-  await git('submodule', 'update', '--init', '--recursive');
+  if (fs.existsSync(path.join(ws, '.gitmodules'))) {
+    // The project chooses these addresses, so they are fetched without this user's keys, passwords or git
+    // settings: otherwise a project could name one of your private repositories and read it.
+    const home = fs.mkdtempSync(path.join(config.OUT_DIR, 'home-'));
+    try {
+      if (await run('git', ['-C', ws, 'submodule', 'update', '--init', '--recursive'], log, { HOME: home, XDG_CONFIG_HOME: home, GIT_CONFIG_GLOBAL: '/dev/null',
+        GIT_CONFIG_SYSTEM: '/dev/null', GIT_ASKPASS: 'false', SSH_ASKPASS: 'false', GIT_SSH_COMMAND: 'false', SSH_AUTH_SOCK: '', GIT_ALLOW_PROTOCOL: 'https' }))
+        throw new Error('a git submodule could not be fetched. Only public https submodules work; for private ones use a folder on this computer');
+    } finally { fs.rmSync(home, { recursive: true, force: true }); }
+  }
   return ws;
 }
 
@@ -82,7 +88,7 @@ async function runBuild(build) {
     const src = await prepareSource(app, ref, log);
     step(0);
     let sha = null;
-    try { sha = execFileSync('git', ['-C', src, 'rev-parse', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch {}
+    try { sha = execFileSync('git', ['-C', src, 'rev-parse', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'], env: childEnv() }).toString().trim(); } catch {}
 
     ok('docker', ['rm', '-f', name]);     // left over from a crash
     step(await run('docker', ['run', '--rm', '--name', name, '--platform', config.BUILDER_PLATFORM,
@@ -92,6 +98,8 @@ async function runBuild(build) {
       '-v', `${config.DOCKER_PREFIX}-sdk-${app.builder}:/opt/android-sdk`,
       '-v', `${config.DOCKER_PREFIX}-gradle-cache:/gradle-cache`, '-v', `${config.DOCKER_PREFIX}-pub-cache:/pub-cache`,
       ...bind(src, '/workspace'), ...bind(built, '/out'),
+      // your own repository: a build must not leave git hooks that run when you next use git there
+      ...(app.source_type === 'local' && fs.existsSync(path.join(src, '.git')) ? bind(path.join(src, '.git'), '/workspace/.git', true) : []),
       '-e', `SOURCE_TYPE=${app.source_type}`, '-e', `GRADLE_MODULE=${app.gradle_module}`, '-e', `GRADLE_TASK=${app.gradle_task}`, '-e', `BUILD_ARGS=${app.build_args || ''}`,
       ...(process.platform === 'linux' ? ['-e', `HOST_UID=${process.getuid()}`, '-e', `HOST_GID=${process.getgid()}`] : []),
       image(app.builder)], log), 'the build failed, see the log');
@@ -104,6 +112,8 @@ async function runBuild(build) {
 
     const apk = path.join(signed, 'app.apk');
     const meta = await inspectApk(apk);
+    const newest = await db.maxVersionCode(app.id, 'android', build.channel);
+    if (newest != null && meta.version_code < newest) throw new Error(`version code ${meta.version_code} is lower than the published ${newest}`);
     const sha256 = require('crypto').createHash('sha256').update(fs.readFileSync(apk)).digest('hex');
     const destDir = path.join(config.ARTIFACTS_DIR, app.slug, 'android');
     fs.mkdirSync(destDir, { recursive: true });

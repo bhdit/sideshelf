@@ -13,6 +13,7 @@ Settings live in `.env` in the store's folder, one `NAME=value` per line, withou
 | `PUBLIC_PORT`, `PUBLIC_HOST` | `8097`, `127.0.0.1` | Store page and upload API. `0.0.0.0` opens it to your network (`setup.js --lan` does this) |
 | `SHARE_PORT`, `SHARE_HOST` | `8098`, `127.0.0.1` | Share links |
 | `ADMIN_HOSTS` | empty | Extra host names the admin side answers to, with commas: `store.example.com`. Needed behind a proxy |
+| `PUBLIC_HOSTS` | empty | Extra names the store page answers to, with commas. `PUBLIC_BASE`, IP addresses and `.local` names always work |
 
 ## Secrets
 

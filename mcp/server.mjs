@@ -90,7 +90,7 @@ const TOOLS = {
   set_icon: [CHANGE, 'Use this square PNG or WebP as the app\'s icon (at most 2 MB) instead of the one inside the APK.', { slug, file }, async (a) => api('POST', `/apps/${S(a.slug)}/icon`, await readFile(a.file), { raw: true })],
   add_screenshot: [ADD, 'Add a PNG, JPEG or WebP screenshot to the store page (at most 8 MB).', { slug, file }, async (a) => api('POST', `/apps/${S(a.slug)}/screenshots`, await readFile(a.file), { raw: true })],
   remove_screenshot: [CHANGE, 'Remove a screenshot from the store page.', { slug, name: z.string().describe('File name, from get_app') }, (a) => api('DELETE', `/apps/${S(a.slug)}/screenshots/${S(a.name)}`)],
-  create_share_link: [ADD, 'Make a public link to one build: anyone who has it can download the file without signing in. Only when the user asked to share. The link is shown once. The file is first checked for passwords and keys, which can take a minute.', {
+  create_share_link: [ADD, 'Make a public link to one build: anyone who has it can download the file without signing in. Only when the user asked to share. The link is shown once. The file is first searched for well-known kinds of API keys and private keys, which can take a minute.', {
     build_id: z.number().int(), days: z.union([z.literal(7), z.literal(30), z.literal(90), z.literal(0)]).optional().describe('Days until it stops; 0 = never. Default 7'), one_time: z.boolean().optional().describe('Stops 30 minutes after the first download. Default true'),
     confirm_unscanned: z.boolean().optional().describe('Only after the store said it could not fully check the file AND the user agreed to share it anyway') },
   ({ days = 7, one_time = true, ...a }) => api('POST', '/shares', { ...a, days, one_time })],

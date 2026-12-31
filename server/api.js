@@ -127,7 +127,8 @@ async function handle(req, res, url, parts, { send, base, adminAllowed }) {
       [code, body] = [e.status || 500, { error: e.status ? e.message : 'something went wrong, see the server log' }];
     }
   }
-  await db.audit({ token_name: tok?.name, method: req.method, path: url.pathname, status: code, ip: req.socket.remoteAddress,
+  // only calls with a valid token: strangers must not be able to push the history out
+  if (tok) await db.audit({ token_name: tok.name, method: req.method, path: url.pathname, status: code, ip: req.socket.remoteAddress,
     detail: code >= 400 ? body.error : null });
   send(res, code, body);
   if (!req.complete) req.resume();

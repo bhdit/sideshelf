@@ -28,7 +28,7 @@ test.before(async () => {
   for (const s of [child.stdout, child.stderr]) s.on('data', (d) => log.push(String(d)));
   for (let i = 0; i < 100 && !log.join('').includes('admin: http'); i++) await new Promise((r) => setTimeout(r, 50));
   assert.ok(log.join('').includes('admin: http'), log.join(''));
-  srv = { PORT, PUBLIC_PORT, SHARE_PORT, stop: () => child.kill() };
+  srv = { pid: child.pid, PORT, PUBLIC_PORT, SHARE_PORT, stop: () => child.kill() };
 });
 test.after(() => { srv?.stop(); fs.rmSync(TMP, { recursive: true, force: true }); });
 
@@ -122,6 +122,37 @@ test('identity pin: a different signer or package is refused, whoever writes; a 
   assert.throws(() => add('apk-debug:11'), /different key/);
   assert.throws(() => add(null), /different key/);
   assert.throws(() => add('apk-cert-sha256:aa', 'com.b'), /package id differs/);
+  sqlite.exec("insert into apps (slug,name,source_type) values ('b','B','upload')");
+  assert.throws(() => sqlite.exec("insert into builds (app_id,status,artifact_type,signer,package_name) values (2,'success','apk','apk-cert-sha256:aa','com.a')"), /another app/);
   const q = sqlite.prepare("insert into builds (app_id,status,signer) values (1,'running','apk-cert-sha256:bb') returning id").get().id;
   assert.throws(() => sqlite.prepare("update builds set status='success' where id=?").run(q), /different key/);
+});
+
+test('the fastlane folder is read only when it holds plain files, for local apps too', () => {
+  const sourceDir = require('../source'), dir = path.join(TMP, 'proj'), meta = path.join(dir, 'fastlane', 'metadata');
+  const app = { source_type: 'local', source_path: dir };
+  fs.mkdirSync(dir); assert.equal(sourceDir(app), null);
+  fs.mkdirSync(meta, { recursive: true }); fs.writeFileSync(path.join(meta, 'a.txt'), 'a'); assert.equal(sourceDir(app), dir);
+  fs.symlinkSync('/etc/hosts', path.join(meta, 'b.txt')); assert.throws(() => sourceDir(app), /link or a special file/);
+  fs.rmSync(path.join(meta, 'b.txt')); require('child_process').execFileSync('mkfifo', [path.join(meta, 'c.txt')]); assert.throws(() => sourceDir(app), /special file/);
+});
+test('a program that prints too much is stopped', async () => {
+  await assert.rejects(require('../apk').sh('yes', [], { max: 1e6 }), /more than 1 MB/);
+});
+test('the store page answers to known names only', async () => {
+  const as = async (host) => (await call(srv.PUBLIC_PORT, 'GET', '/api/store', { headers: { host } })).status;
+  for (const h of ['localhost:1', '192.168.1.5:8097', '[::1]:8097', 'nas:8097', 'store.local']) assert.equal(await as(h), 200, h);
+  assert.equal(await as('evil.example:8097'), 403);
+  assert.equal((await call(srv.PORT, 'GET', '/api/store', { headers: { host: 'evil.example' } })).status, 403);
+});
+test('a download that the visitor stops does not leave the file open', async () => {
+  const f = path.join(TMP, 'big.dmg'); fs.writeFileSync(f, Buffer.alloc(8e6, 1));
+  await admin('POST', '/api/apps', { json: { name: 'Big', source_type: 'upload' } });
+  const up = await admin('POST', '/api/apps/big/upload?name=big.dmg&version_name=1', { body: fs.readFileSync(f) });
+  assert.equal(up.status, 201);
+  for (let i = 0; i < 5; i++) await new Promise((r) => http.get({ host: '127.0.0.1', port: srv.PUBLIC_PORT, path: `/download/build/${up.json.id}` }, (res) => res.once('data', () => { res.destroy(); setTimeout(r, 30); })));
+  await new Promise((r) => setTimeout(r, 300));
+  const open = require('child_process').spawnSync('lsof', ['-p', String(srv.pid)], { encoding: 'utf8' });
+  if (open.error) return;   // no lsof here
+  assert.equal(open.stdout.split('\n').filter((l) => l.includes('.dmg')).length, 0);
 });
