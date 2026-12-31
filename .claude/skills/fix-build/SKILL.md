@@ -21,6 +21,7 @@ description: Find out why a build in this Sideshelf store failed and fix the cau
 | `invalid source release: 21`, `requires Java 21` | `builder: gradle-jdk21` |
 | `SDK location not found` | A committed `local.properties` with someone's own path: remove it from Git |
 | `OutOfMemoryError`, `Killed`, exit 137 | Lower `org.gradle.jvmargs` in the project, or raise `BUILDER_MEMORY` and Docker's own memory limit |
+| `No space left on device` | The disk, or the space Docker may use, is full. Flutter needs about 25 GB. Show the user `docker system df` before removing anything |
 | `Could not resolve`, `timed out` | Network or a private package server. Try once more, then look at the address |
 | A file such as `google-services.json` or `key.properties` is missing | It is kept out of Git. Use a `local` source folder that has it |
 | `no node_modules`, or an old version of the web page in the app | A `local` Capacitor or React Native folder is used as it is: install packages, build and run `npx cap sync android` there first |

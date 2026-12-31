@@ -17,7 +17,7 @@ The server has no npm dependencies and keeps its data in one folder.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22.13 or newer, Git, and [Docker](https://docs.docker.com/get-docker/) running. macOS or Linux; on Windows use WSL 2. Allow about 10 GB of disk and 8 GB of memory for builds.
+You need [Node.js](https://nodejs.org) 22.13 or newer, Git, and [Docker](https://docs.docker.com/get-docker/) running. macOS or Linux; on Windows use WSL 2. Allow about 10 GB of disk (25 GB for Flutter) and 8 GB of memory for builds.
 
 ```sh
 git clone https://github.com/bhdit/sideshelf.git
