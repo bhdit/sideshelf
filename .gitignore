@@ -1,0 +1,15 @@
+.env
+data/
+node_modules/
+*.jks
+*.keystore
+*.p8
+*.db
+*.log
+*.apk
+*.aab
+*.ipa
+.DS_Store
+.claude/settings.local.json
+samples/**/build/
+samples/**/.gradle/

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · {{STORE_NAME}}</title>
+<style>
+  :root{--bg:#0b0e14;--card:#141a24;--card2:#1b2230;--line:#232c3c;--fg:#e7ebf2;--muted:#8b95a7;--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--amber:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;border-bottom:1px solid var(--line)}
+  header h1{font-size:19px;margin:0;letter-spacing:.3px}
+  header .dot{color:var(--muted);font-size:13px;margin-left:10px}
+  button{font:inherit;cursor:pointer;border:none;border-radius:9px;padding:9px 14px;font-weight:600}
+  .primary{background:var(--blue);color:#fff}
+  .ghost{background:var(--card2);color:var(--fg);border:1px solid var(--line)}
+  main{padding:24px 28px;max-width:1100px;margin:0 auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .app{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .app h3{margin:0 0 2px;font-size:16px}
+  .pkg{color:var(--muted);font-size:12px;font-family:ui-monospace,monospace;word-break:break-all}
+  .row{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .ver{font-size:13px;color:var(--muted)}
+  .ver b{color:var(--fg)}
+  .badge{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+  .b-success{background:rgba(34,197,94,.15);color:var(--green)}
+  .b-failed{background:rgba(239,68,68,.15);color:var(--red)}
+  .b-running{background:rgba(245,158,11,.15);color:var(--amber)}
+  .b-queued{background:rgba(139,149,167,.15);color:var(--muted)}
+  table{width:100%;border-collapse:collapse;margin-top:6px}
+  td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:13px}
+  th{color:var(--muted);font-weight:600}
+  a{color:var(--blue)}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;z-index:10}
+  .modal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(480px,92vw)}
+  .modal h2{margin:0 0 14px;font-size:17px}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px;font:inherit}
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:min(720px,96vw);background:#0d1017;border-left:1px solid var(--line);transform:translateX(100%);transition:.2s;z-index:20;display:flex;flex-direction:column}
+  .drawer.open{transform:none}
+  .drawer header{border-bottom:1px solid var(--line)}
+  pre{flex:1;overflow:auto;margin:0;padding:16px 20px;font:12px/1.5 ui-monospace,monospace;color:#c7d0de;white-space:pre-wrap}
+  .empty{color:var(--muted);text-align:center;padding:60px}
+  .plat{font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
+  .plat b{color:var(--fg);font-weight:600}
+  .err{color:var(--red);font-size:12px}
+  .b-canceled{background:rgba(139,149,167,.15);color:var(--muted)}
+  a.ghost,label.ghost{display:inline-block;text-decoration:none;padding:9px 14px;border-radius:9px;font-size:16px;font-weight:600;cursor:pointer;margin:0;color:var(--fg)}
+  header .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .body{padding:16px 20px;overflow:auto;flex:1}
+  .scroll{overflow-x:auto}
+  .pair{display:flex;gap:10px}.pair>div{flex:1}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  [hidden]{display:none!important}
+  @media(max-width:640px){header{padding:14px 16px;gap:10px;flex-wrap:wrap}main{padding:16px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>{{STORE_NAME}} <span class="dot">admin</span></h1>
+  <div class="acts"><a class="ghost" href="/">Store</a><button class="ghost" id="b-tokens">Upload tokens</button><button class="ghost" id="b-out">Sign out</button><button class="primary" id="b-add">Add app</button></div>
+</header>
+<main><div class="grid" id="apps"><div class="empty">Loading…</div></div></main>
+<div class="modal-bg" id="addbg"><form class="modal" id="add" role="dialog" aria-label="Add app">
+  <h2>Add app</h2>
+  <label>Name<input name="name" required maxlength="80"></label>
+  <label>Where does it come from?<select name="source_type">
+    <option value="git">Git repository</option><option value="local">Folder on this computer</option><option value="upload">I upload finished files</option></select></label>
+  <label data-for="git">Repository address<input name="repo_url" placeholder="https://github.com/you/app.git"></label>
+  <label data-for="git">Branch or tag<input name="default_ref" value="main"></label>
+  <label data-for="local">Full path<input name="source_path" placeholder="/home/you/projects/app"></label>
+  <label data-for="git local">Kind of project<select name="builder">
+    <option value="gradle">Android (Gradle)</option><option value="gradle-jdk21">Android (Gradle, Java 21)</option><option value="flutter">Flutter</option></select></label>
+  <div class="pair" data-for="git local"><div><label>Gradle module<input name="gradle_module" value="app"></label></div><div><label>Gradle task<input name="gradle_task" value="assembleRelease"></label></div></div>
+  <p class="err" id="add-err" role="alert"></p>
+  <div class="row" style="justify-content:flex-end"><button type="button" class="ghost" id="add-x">Cancel</button><button class="primary">Add app</button></div>
+</form></div>
+<div class="drawer" id="drawer" aria-live="polite"><header><b id="d-title"></b><button class="ghost" id="d-x">Close</button></header><div class="body" id="d-body"></div></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PL = { android: 'Android', ios: 'iOS', macos: 'macOS', windows: 'Windows', linux: 'Linux' };
+const when = (d) => (d ? new Date(d).toLocaleString() : '…');
+async function api(path, method = 'GET', body) {
+  const raw = body instanceof Blob;
+  const r = await fetch('/api' + path, { method, body: body === undefined ? (method === 'GET' ? undefined : '{}') : raw ? body : JSON.stringify(body),
+    headers: raw || method === 'GET' ? {} : { 'content-type': 'application/json' } });
+  if (r.status === 401) { location.reload(); throw new Error('signed out'); }
+  const j = await r.json().catch(() => ({ error: 'The store did not answer.' }));
+  if (!r.ok) throw new Error(j.error || 'It did not work.');
+  return j;
+}
+const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { alert(e.message); } };
+let timer = null;
+function drawer(title, html) { clearInterval(timer); $('#d-title').textContent = title; $('#d-body').innerHTML = html; $('#drawer').classList.add('open'); return $('#d-body'); }
+$('#d-x').onclick = () => { clearInterval(timer); $('#drawer').classList.remove('open'); };
+
+let last = '';
+async function load() {
+  const apps = await api('/apps'), now = JSON.stringify(apps);
+  if (now === last) return; last = now;
+  $('#apps').innerHTML = apps.length ? apps.map((a) => `<div class="app" data-slug="${esc(a.slug)}"><h3>${esc(a.name)}</h3>
+    <div class="pkg">${esc(a.package_name || a.slug)}</div>
+    <div class="row">${a.platforms.map((p) => `<span class="plat">${esc(PL[p.platform])} <b>${esc(p.version_name || '?')}</b>${p.version_code != null ? ` (${esc(p.version_code)})` : ''}</span>`).join('') || '<span class="ver">No build yet</span>'}</div>
+    <div class="row">${a.source_type === 'upload' ? '' : '<button class="primary" data-do="build">Build</button>'}
+      <label class="ghost">Upload<input type="file" data-up accept=".apk,.aab,.ipa,.dmg,.pkg,.zip,.exe,.msi,.msix,.appimage,.deb" hidden></label>
+      <button class="ghost" data-do="history">Builds</button><button class="ghost" data-do="listing">Store page</button></div></div>`).join('')
+    : '<div class="empty">No apps yet. Use “Add app” to add your first one.</div>';
+}
+$('#apps').onclick = guard(async (e) => {
+  const what = e.target.dataset.do; if (!what) return;
+  await ({ build, history, listing })[what](e.target.closest('[data-slug]').dataset.slug);
+});
+$('#apps').onchange = guard(async (e) => {
+  const f = e.target.files?.[0], slug = e.target.closest('[data-slug]').dataset.slug; if (!f) return;
+  const q = new URLSearchParams({ name: f.name });
+  if (!/\.(apk|aab|ipa)$/i.test(f.name)) { const v = prompt('Version of this file, for example 1.2.0'); if (!v) return; q.set('version_name', v); }
+  drawer(slug, 'Uploading and checking…');
+  try { await upload(slug, q, f); } finally { last = ''; load(); }
+  await history(slug);
+});
+async function upload(slug, q, f) {
+  const r = await fetch(`/api/apps/${encodeURIComponent(slug)}/upload?${q}`, { method: 'POST', body: f }), j = await r.json();
+  if (!r.ok) throw new Error(j.error);
+}
+async function build(slug) {
+  const notes = prompt('What is new in this version? (optional)', ''); if (notes === null) return;
+  const b = await api(`/apps/${encodeURIComponent(slug)}/build`, 'POST', { release_notes: notes || undefined });
+  showLog(b.id, slug);
+}
+async function history(slug) {
+  const a = await api('/apps/' + encodeURIComponent(slug));
+  const el = drawer(a.name, a.builds.length ? `<div class="scroll"><table><tr><th>Build</th><th>Status</th><th>For</th><th>Version</th><th>Finished</th><th></th></tr>${a.builds.map((b) => `<tr>
+    <td>#${b.id}</td><td><span class="badge b-${esc(b.status)}">${esc(b.status)}</span></td><td>${esc(PL[b.platform])} ${esc(b.artifact_type)}</td>
+    <td>${b.version_name ? esc(b.version_name) + (b.version_code != null ? ` (${esc(b.version_code)})` : '') : '—'}</td><td>${esc(when(b.finished_at))}</td>
+    <td>${b.origin === 'farm' ? `<a href="#" data-log="${b.id}">Log</a> ` : ''}${b.status === 'success' ? `<a href="/download/build/${b.id}.${esc(b.artifact_type)}">File</a> ${a.shareable && b.artifact_type !== 'aab' ? `<a href="#" data-share="${b.id}">Share</a>` : ''}` : ''}
+    ${b.error ? `<div class="err">${esc(b.error)}</div>` : ''}</td></tr>`).join('')}</table></div>` : 'No builds yet.');
+  el.onclick = (e) => {
+    const { log, share } = e.target.dataset; if (!log && !share) return; e.preventDefault();
+    if (log) showLog(Number(log), slug); else shareOpen(slug, a.name, Number(share));
+  };
+}
+function shareOpen(slug, name, id) {
+  if (window.openShare) return window.openShare(slug, name, id);
+  const s = document.createElement('script'); s.src = '/share.js'; s.onload = () => window.openShare(slug, name, id); document.head.append(s);
+}
+function showLog(id, slug) {
+  const el = drawer(`Build #${id} · ${slug}`, '<button class="ghost" id="stop" hidden>Stop this build</button><pre id="log" style="padding:12px 0">…</pre>');
+  el.onclick = null;
+  $('#stop').onclick = guard(async () => { if (confirm('Stop this build?')) await api(`/builds/${id}/cancel`, 'POST'); });
+  const poll = async () => {
+    const b = await api('/builds/' + id), going = ['queued', 'running'].includes(b.status);
+    if (!$('#log')) return;
+    const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 40;
+    $('#log').textContent = b.status === 'queued' ? 'Waiting for its turn…' : await fetch(`/api/builds/${id}/log`).then((r) => r.text());
+    $('#stop').hidden = !going; if (atEnd) el.scrollTop = el.scrollHeight;
+    if (!going) { clearInterval(timer); load(); }
+  };
+  timer = setInterval(() => poll().catch(() => {}), 2000); poll().catch(() => {});
+}
+const CATS = ['Tools', 'Media', 'Finance', 'Travel', 'Business', 'Productivity', 'Entertainment', 'Games', 'Developer', 'Other'];
+async function listing(slug) {
+  const S = encodeURIComponent(slug), [a, st] = await Promise.all([api('/apps/' + S), api('/store/' + S)]);
+  const cats = [...new Set([...CATS, a.category].filter(Boolean))];
+  const el = drawer(a.name, `<form id="lf">
+    <div class="row" style="margin:0 0 6px">${st.icon_url ? `<img src="/icon/${S}?${Date.now()}" alt="" width="64" height="64" style="border-radius:14px">` : ''}
+      <label class="ghost">Change icon<input type="file" id="l-icon" accept="image/png,image/webp" hidden></label><button type="button" class="ghost" id="l-icon-x">Use the app's icon</button></div>
+    <label>Name<input name="name" required maxlength="80" value="${esc(a.name)}"></label>
+    <label>One line about it<input name="tagline" maxlength="80" value="${esc(a.tagline)}"></label>
+    <label>Category<select name="category">${cats.map((c) => `<option ${c === (a.category || 'Other') ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    <label>Description<textarea name="description" rows="6" maxlength="4000">${esc(a.description)}</textarea></label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" name="shareable" style="width:auto" ${a.shareable ? 'checked' : ''}> Allow share links</label>
+    <div class="row"><button class="primary">Save</button><span class="ver" id="l-msg" role="status"></span></div></form>
+    <h3>Screenshots</h3><div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:6px">${st.screenshots.map((u) => { const n = u.split('/').pop(); return `<div style="flex:none"><img src="/media/${S}/${esc(n)}" alt="" style="height:200px;border-radius:12px;display:block"><button class="ghost" data-x="${esc(n)}" style="margin-top:6px">Remove</button></div>`; }).join('') || '<span class="ver">None yet.</span>'}</div>
+    <div class="row"><label class="ghost">Add screenshots<input type="file" id="l-shots" accept="image/png,image/webp,image/jpeg" multiple hidden></label>
+      ${a.source_type === 'upload' ? '' : '<button class="ghost" id="l-imp">Read from fastlane folder</button>'}</div>
+    <h3>Remove from the store</h3><p class="ver">The app disappears from the store page. Its files and history stay.</p><button class="ghost" id="l-arch">Archive app</button>`);
+  const again = () => listing(slug);
+  $('#lf').onsubmit = guard(async (e) => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    await api('/apps/' + S, 'PATCH', { ...f, tagline: f.tagline || null, description: f.description || null, shareable: f.shareable === 'on' });
+    $('#l-msg').textContent = 'Saved.'; load();
+  });
+  $('#l-icon').onchange = guard(async (e) => { await api(`/apps/${S}/icon`, 'POST', e.target.files[0]); again(); });
+  $('#l-icon-x').onclick = guard(async () => { await api(`/apps/${S}/icon`, 'DELETE'); again(); });
+  $('#l-shots').onchange = guard(async (e) => { for (const f of e.target.files) await api(`/apps/${S}/screenshots`, 'POST', f); again(); });
+  if ($('#l-imp')) $('#l-imp').onclick = guard(async () => { await api(`/apps/${S}/import`, 'POST'); again(); });
+  $('#l-arch').onclick = guard(async () => { if (!confirm(`Archive ${a.name}?`)) return; await api('/apps/' + S, 'PATCH', { archived: true }); $('#d-x').click(); load(); });
+  el.onclick = guard(async (e) => { const n = e.target.dataset.x; if (n && confirm('Remove this screenshot?')) { await api(`/apps/${S}/screenshots/${n}`, 'DELETE'); again(); } });
+}
+async function tokens(made) {
+  const [list, audit] = await Promise.all([api('/tokens'), api('/audit?limit=25')]);
+  const el = drawer('Upload tokens', `<p class="ver">For GitHub Actions or a script that sends finished builds. A token can only add builds to the apps you name.</p>
+    ${made ? `<div class="app"><b>Copy it now, it is not shown again:</b><pre style="user-select:all;padding:8px 0;word-break:break-all">${esc(made.token)}</pre></div>` : ''}
+    <form id="tf" class="pair" style="align-items:end"><div><label>Name<input name="name" required placeholder="github-my-app"></label></div><div><label>Apps (or * for all)<input name="apps" required placeholder="my-app"></label></div><button class="primary">Create</button></form>
+    <div class="scroll"><table><tr><th>Name</th><th>Apps</th><th>Last used</th><th></th></tr>${list.map((t) => `<tr><td>${esc(t.name)}</td><td>${esc(t.apps)}</td><td>${t.last_used_at ? esc(when(t.last_used_at)) : 'never'}</td>
+      <td>${t.revoked_at ? 'switched off' : `<a href="#" data-rev="${t.id}">Switch off</a>`}</td></tr>`).join('') || '<tr><td colspan="4">None yet</td></tr>'}</table>
+    <h3>Latest calls</h3><table>${audit.map((x) => `<tr><td>${esc(when(x.at))}</td><td>${esc(x.token_name || '—')}</td><td>${esc(x.method)} ${esc(x.path)}</td><td>${esc(x.status)}</td><td>${esc(x.detail)}</td></tr>`).join('') || '<tr><td>None yet</td></tr>'}</table></div>`);
+  $('#tf').onsubmit = guard(async (e) => { e.preventDefault(); tokens(await api('/tokens', 'POST', Object.fromEntries(new FormData(e.target)))); });
+  el.onclick = guard(async (e) => { const id = e.target.dataset.rev; if (!id) return; e.preventDefault(); if (confirm('Switch this token off? Whatever uses it stops working.')) { await api('/tokens/' + id, 'DELETE'); tokens(); } });
+}
+$('#b-tokens').onclick = guard(() => tokens());
+$('#b-out').onclick = guard(async () => { await api('/logout', 'POST'); location.reload(); });
+const form = $('#add'), fit = () => form.querySelectorAll('[data-for]').forEach((x) => { x.hidden = !x.dataset.for.split(' ').includes(form.source_type.value); });
+form.source_type.onchange = fit; fit();
+$('#b-add').onclick = () => { $('#addbg').style.display = 'grid'; $('#add-err').textContent = ''; form.elements.name.focus(); };
+$('#add-x').onclick = () => { $('#addbg').style.display = 'none'; };
+form.onsubmit = async (e) => {
+  e.preventDefault(); const f = Object.fromEntries(new FormData(form)); for (const k in f) if (!f[k]) delete f[k];
+  try { await api('/apps', 'POST', f); form.reset(); fit(); $('#add-x').click(); load(); } catch (x) { $('#add-err').textContent = x.message; }
+};
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('#add-x').click(); $('#d-x').click(); } });
+load().catch((e) => { $('#apps').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }); setInterval(() => load().catch(() => {}), 5000);
+</script>
+</body>
+</html>

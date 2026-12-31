@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{{STORE_NAME}}</title>
+<meta name="admin" content="{{ADMIN}}">
+<meta name="store-name" content="{{STORE_NAME}}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%232563EB'/><stop offset='1' stop-color='%237C3AED'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><path d='M9 12h14l-1.4 11a2 2 0 0 1-2 1.8h-7.2a2 2 0 0 1-2-1.8z M12.5 12a3.5 3.5 0 0 1 7 0' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/></svg>">
+<style>
+  :root {
+    --bg: #F6F7F9; --surface: #FFFFFF; --surface-2: #F0F2F5; --ink: #111827; --ink-2: #4B5563; --ink-3: #6B7280;
+    --line: rgba(17,24,39,.08); --accent: #2563EB; --accent-ink: #FFFFFF; --good: #15803D; --new: #7C3AED; --shadow: 0 1px 2px rgba(17,24,39,.06), 0 8px 24px rgba(17,24,39,.06);
+    --r-icon: 22%; --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0B0D12; --surface: #151922; --surface-2: #1C2230; --ink: #EEF1F6; --ink-2: #B7BECB; --ink-3: #8A93A3;
+            --line: rgba(238,241,246,.09); --accent: #6EA0FF; --accent-ink: #0B0D12; --good: #4ADE80; --shadow: none; --new: #C4A5FF; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+
+  /* top bar */
+  .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid transparent; padding-top: env(safe-area-inset-top); }
+  .top.scrolled { border-bottom-color: var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: 12px; min-height: 56px; flex-wrap: wrap; }
+  @media (max-width: 559px) { .top .search { order: 3; flex-basis: 100%; max-width: none; margin: 0 0 10px; } .top .admin { margin-left: auto; } }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; }
+  .brand i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #2563EB, #7C3AED); display: grid; place-items: center; }
+  .brand i svg { width: 18px; height: 18px; }
+  .search { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 0 12px; height: 40px; max-width: 420px; margin-left: auto; }
+  .search svg { width: 18px; height: 18px; color: var(--ink-3); flex: none; }
+  .search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--ink); outline: none; }
+  .admin { font-size: 14px; color: var(--ink-3); padding: 8px; }
+  .back { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; margin-left: -8px; }
+  .back svg { width: 22px; height: 22px; }
+
+  /* icons */
+  .icon { position: relative; flex: none; border-radius: var(--r-icon); overflow: hidden; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+  .icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .icon .mono { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; letter-spacing: -.02em; }
+
+  /* home */
+  h2.shelf { font-size: 20px; margin: 28px 0 10px; letter-spacing: -.01em; display: flex; align-items: baseline; justify-content: space-between; }
+  h2.shelf small { font-size: 14px; font-weight: 500; color: var(--ink-3); }
+  .featured { display: grid; grid-auto-flow: column; grid-auto-columns: min(86%, 420px); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 16px 8px; margin: 12px -16px 0; scrollbar-width: none; }
+  .featured::-webkit-scrollbar, .row::-webkit-scrollbar, .shots::-webkit-scrollbar { display: none; }
+  /* featured = the most recently changed apps (new build or new media), newest first.
+     Top: the App Store header art when the app has one (21:9, shown whole: its own text is part of it),
+     else the accent gradient with a faint screenshot. Bottom: category, icon, name, tagline. */
+  .feat { scroll-snap-align: start; border-radius: 22px; overflow: hidden; position: relative; display: flex; flex-direction: column; color: #fff; box-shadow: var(--shadow); }
+  .feat .fart { position: relative; aspect-ratio: 21 / 9; overflow: hidden; }   /* not .art: the media section owns that name */
+  .feat .fart img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .feat .bgshot { position: absolute; inset: 0; background-size: cover; background-position: center top; opacity: .35; }
+  .feat .info { display: block; position: relative; padding: 12px 16px 16px; background: rgba(0,0,0,.28); flex: 1; overflow: hidden; }
+  /* with art, the strip under it is the art itself, blurred and dimmed, so its colours carry on (the accent can clash) */
+  .feat .info .blur { position: absolute; inset: -40px; background-size: cover; background-position: center bottom; filter: blur(28px) brightness(.5) saturate(1.2); }
+  .feat .k { position: relative; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+  .feat .t { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .feat .t > div { min-width: 0; }
+  .feat .t span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .feat .t b { font-size: 20px; display: block; letter-spacing: -.01em; }
+  .feat .t span { font-size: 14px; opacity: .9; }
+  .row { display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 16px 6px; margin: 0 -16px; scrollbar-width: none; }
+  .tile { scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; }
+  .tile b { font-size: 13px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile span { font-size: 12px; color: var(--ink-3); }
+  .list { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+  .li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .li:first-child { border-top: 0; }
+  .li .txt { flex: 1; min-width: 0; }
+  .li .txt b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li .txt > span { display: block; font-size: 14px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .get { flex: none; background: var(--surface-2); color: var(--accent); font-weight: 700; font-size: 14px; padding: 7px 16px; border-radius: 999px; }
+  .empty { padding: 40px 16px; text-align: center; color: var(--ink-3); }
+
+  /* app page */
+  .hero { display: flex; gap: 16px; align-items: center; padding: 18px 0 6px; }
+  .hero h1 { font-size: 26px; line-height: 1.15; margin: 0 0 4px; letter-spacing: -.02em; }
+  .hero .tl { color: var(--ink-2); font-size: 15px; }
+  .chip.live { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); margin-left: 6px; }
+  .pill { display: inline; font-size: 11px; font-weight: 700; color: var(--good); }
+  .chip { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--ink-2); background: var(--surface-2); border-radius: 999px; padding: 3px 10px; }
+  .cta { display: flex; gap: 10px; align-items: center; margin: 14px 0 4px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; border-radius: 999px; padding: 12px 26px; min-height: 46px; }
+  .btn.ghost { background: var(--surface-2); color: var(--accent); }
+  .btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+  .hint { font-size: 13px; color: var(--ink-3); flex-basis: 100%; }
+  .stats { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); margin: 16px 0 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stats div { padding: 10px 6px; text-align: center; border-left: 1px solid var(--line); min-width: 0; }
+  .stats div:first-child { border-left: 0; }
+  .stats small { display: block; font-size: 11px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+  .stats b { display: block; font-size: 15px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shots { display: grid; grid-auto-flow: column; grid-auto-columns: min(46%, 230px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 16px 10px; margin: 8px -16px 0; scrollbar-width: none; }
+  .shots button { scroll-snap-align: start; border-radius: 18px; overflow: hidden; background: var(--surface-2); aspect-ratio: 9 / 19.5; box-shadow: inset 0 0 0 1px var(--line); }
+  .shots img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  section.sec { margin-top: 22px; }
+  section.sec h3 { font-size: 19px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .notes { white-space: pre-line; color: var(--ink-2); }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { color: var(--accent); font-weight: 600; margin-top: 6px; }
+  .hist { list-style: none; margin: 0; padding: 0; }
+  .hist li { padding: 12px 0; border-top: 1px solid var(--line); }
+  .hist li:first-child { border-top: 0; }
+  .hist .h { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+  .hist .h span { color: var(--ink-3); font-weight: 400; font-size: 14px; white-space: nowrap; }
+  .hist p { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; white-space: pre-line; }
+  .hist .act { display: inline-block; margin-top: 6px; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .hist .cur { display: inline-block; margin-top: 6px; color: var(--ink-3); font-size: 14px; }
+  .info { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; font-size: 15px; }
+  .info dt { color: var(--ink-3); }
+  .info dd { margin: 0; overflow-wrap: anywhere; }
+  .card { background: var(--surface); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); }
+  .banner { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .banner .txt { flex: 1; font-size: 14px; color: var(--ink-2); }
+  .banner .txt b { color: var(--ink); display: block; font-size: 15px; }
+
+  /* versioned media */
+  .newm { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: var(--new); background: color-mix(in srgb, var(--new) 14%, transparent); border-radius: 999px; padding: 2px 8px; vertical-align: 1px; }
+  .feat .newm { color: #fff; background: rgba(255,255,255,.22); margin-left: 8px; }
+  .chip.new { color: var(--new); background: color-mix(in srgb, var(--new) 14%, transparent); }
+  .arthero { margin: 14px 0 0; border-radius: 20px; overflow: hidden; aspect-ratio: 21 / 9; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+  .arthero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .mhead h3 { margin: 0 !important; }
+  .mhead .meta { font-size: 13px; color: var(--ink-3); }
+  .seg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 8px; color: var(--ink-2); min-height: 30px; }
+  .seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); min-height: 38px; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+  .mrow { display: grid; grid-auto-flow: column; grid-auto-columns: var(--col, min(46%, 220px)); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 16px 10px; margin: 0 -16px; scrollbar-width: none; align-items: start; }
+  .mrow::-webkit-scrollbar { display: none; }
+  .mrow > * { scroll-snap-align: start; border-radius: 16px; overflow: hidden; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); position: relative; }
+  .mrow img, .mrow video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+  .vtag { position: absolute; left: 8px; top: 8px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0,0,0,.55); border-radius: 999px; padding: 3px 8px; pointer-events: none; }
+  .art { display: grid; gap: 14px; margin-top: 12px; }
+  .art figure { margin: 0; }
+  .art .frame { border-radius: 16px; overflow: hidden; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+  .art img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .art figcaption { font-size: 13px; color: var(--ink-3); margin-top: 6px; }
+  .fg { margin-top: 12px; border-radius: 16px; overflow: hidden; aspect-ratio: 1024 / 500; box-shadow: inset 0 0 0 1px var(--line); }
+  .fg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mnote { font-size: 13px; color: var(--ink-3); margin-top: 8px; }
+  .mnote button { color: var(--accent); font-weight: 600; font-size: 13px; }
+  .mhist { margin-top: 14px; }
+  .mhist summary { cursor: pointer; font-weight: 600; font-size: 15px; color: var(--ink-2); list-style: none; padding: 6px 0; }
+  .mhist summary::-webkit-details-marker { display: none; }
+  .mhist summary::after { content: ' ▾'; color: var(--ink-3); }
+  .mhist[open] summary::after { content: ' ▴'; }
+  .mhist li .h button { color: var(--accent); font-size: 14px; font-weight: 600; }
+  .mhist li p { font-size: 14px; }
+  @media (min-width: 760px) { .art { grid-template-columns: 1fr 1fr; } .art figure.wide { grid-column: 1 / -1; } }
+
+  /* skeleton + lightbox */
+  .sk { background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2)); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 12px; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .sk { animation: none; } html { scroll-behavior: auto; } }
+  .lb { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.92); display: none; }
+  .lb.on { display: block; }
+  .lb .track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .lb .track img { flex: 0 0 100%; height: 100%; object-fit: contain; scroll-snap-align: center; padding: 56px 12px 24px; }
+  .lb .x { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 22px; }
+  footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 36px 16px calc(28px + env(safe-area-inset-bottom)); }
+
+  @media (min-width: 760px) {
+    .row { grid-auto-columns: 110px; }
+    .hero h1 { font-size: 32px; }
+    .shots { grid-auto-columns: 230px; }
+    .twocol { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; }
+  }
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="wrap">
+    <a href="/" class="back" id="back" hidden aria-label="Back to the store"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+    <a href="/" class="brand" id="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1.3 11.1a2 2 0 0 1-2 1.9H8.3a2 2 0 0 1-2-1.9z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></i><span>{{STORE_NAME}}</span></a>
+    <label class="search" id="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off"></label>
+    <a href="/admin" class="admin" id="admin" hidden>Admin</a>
+  </div>
+</header>
+<main class="wrap" id="main"></main>
+<footer id="foot">{{STORE_NAME}}</footer>
+<div class="lb" id="lb" role="dialog" aria-label="Screenshots"><div class="track" id="lbtrack"></div><button class="x" id="lbx" aria-label="Close">✕</button></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const UA = navigator.userAgent;
+const DEVICE = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(UA) ? 'android' : 'desktop';
+const MAC = DEVICE === 'desktop' && /Macintosh/.test(UA);
+const size = (b) => b == null ? '—' : b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+// one link per older build in Version history. Android refuses to install an older
+// version over a newer one, so the phone link asks first: the current app must be removed (its data goes too).
+const OLDER_APK_WARNING = 'To install an older version, first uninstall the current one from your phone. Uninstalling deletes the app’s data on this phone.\n\nDownload this version?';
+function histAction(h) {
+  if (h.current) return `<span class="cur">Current version</span>`;
+  if (!h.download_url) return '';
+  if (DEVICE === 'android' && h.platform === 'android')
+    return `<a class="act" href="${esc(h.download_url)}" download data-older>Install this version</a>`;
+  if (DEVICE === 'ios' && h.install_url) return `<a class="act" href="${esc(h.install_url)}">Install this version</a>`;
+  return `<a class="act" href="${esc(h.download_url)}" download>Download this version</a>`;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[data-older]');
+  if (a && !confirm(OLDER_APK_WARNING)) e.preventDefault();
+});
+const date = (d) =>d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const ago = (d) => { if (!d) return ''; const days = Math.floor((Date.now() - new Date(d)) / 864e5);
+  return days < 1 ? 'today' : days < 2 ? 'yesterday' : days < 31 ? `${days} days ago` : date(d); };
+const PLAT = { android: 'Android', ios: 'iPhone / iPad', macos: 'Mac', windows: 'Windows', linux: 'Linux' };
+let STORE = null;
+const STORE_NAME = $('meta[name=store-name]').content;
+const playOf = (a) => (a.public_stores || []).find((x) => x.store === 'google_play');
+const iosOf = (a) => (a.public_stores || []).find((x) => x.store === 'app_store');
+const liveIn = (a) => (a.public_stores || []).filter((x) => x.live).map((x) => x.name);
+const APPLE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.9-.8-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.2.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.5 1.3-2.6 0 0-2.4-.9-2.4-3.7zM14.2 5.8c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.3z"/></svg>';
+const PLAY_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 3.5v17a1 1 0 0 0 1.5.86l14.7-8.5a1 1 0 0 0 0-1.72L5.5 2.64A1 1 0 0 0 4 3.5z"/></svg>';
+
+// 'signed-in', 'port' (admin port, not signed in) or '' (public port)
+const ADMIN = $('meta[name=admin]').content;
+$('#admin').hidden = !ADMIN;
+
+function icon(a, px) {
+  const r = Math.round(px * 0.22);
+  const inner = a.icon_url
+    ? `<img src="${esc(a.icon_url)}" alt="" width="${px}" height="${px}" decoding="async">`
+    : `<div class="mono" style="background:linear-gradient(135deg, ${esc(a.accent)}, color-mix(in srgb, ${esc(a.accent)} 60%, #000));font-size:${Math.round(px * .42)}px">${esc((a.name || '?').trim()[0].toUpperCase())}</div>`;
+  return `<div class="icon" style="width:${px}px;height:${px}px;border-radius:${r}px">${inner}</div>`;
+}
+
+async function getJSON(u) {
+  const r = await fetch(u, { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 404 ? 'not found' : 'HTTP ' + r.status);
+  return r.json();
+}
+
+/* ── home ───────────────────────────────────────────────────────────── */
+function home(filter = '') {
+  document.title = STORE_NAME;
+  $('#back').hidden = true; $('#brand').hidden = false; $('#searchbox').hidden = false;
+  const m = $('#main');
+  if (!STORE) { m.innerHTML = skeletonHome(); return; }
+  const q = filter.trim().toLowerCase();
+  if (q) {
+    const hits = STORE.apps.filter((a) => [a.name, a.tagline, a.category, a.description].join(' ').toLowerCase().includes(q));
+    m.innerHTML = `<h2 class="shelf">Results <small>${hits.length}</small></h2>` +
+      (hits.length ? `<div class="list">${hits.map(listItem).join('')}</div>` : `<div class="empty">Nothing matches “${esc(filter)}”.</div>`);
+    return;
+  }
+  // Featured = the apps changed most recently, by a new build or new store media.
+  const feat = STORE.apps.map((a) => [changedAt(a), a]).filter(([t]) => t > 0)
+    .sort((x, y) => y[0] - x[0]).slice(0, 6).map(([, a]) => a);
+  let h = '';
+  if (feat.length) h += `<div class="featured">${feat.map(featCard).join('')}</div>`;
+  const live = STORE.apps.filter((a) => liveIn(a).length);
+  if (live.length) h += `<h2 class="shelf">Live in the public stores <small>${live.length}</small></h2><div class="list">${live.map(listItem).join('')}</div>`;
+  for (const c of STORE.categories) {
+    const apps = STORE.apps.filter((a) => a.category === c);
+    if (!apps.length) continue;
+    h += `<h2 class="shelf">${esc(c)}${apps.length > 1 ? ` <small>${apps.length}</small>` : ''}</h2>`;
+    h += `<div class="row">${apps.map(tile).join('')}</div>`;
+  }
+  m.innerHTML = h || '<div class="empty">No apps yet.</div>';
+}
+// Latest change to an app: its newest build or its newest media set, whichever is later (ISO strings).
+// Epoch ms, 0 when unknown. A bad date is ignored: it must never throw, or the whole home page goes blank.
+const changedAt = (a) => Math.max(0, ...[a.updated_at, a.media?.updated_at].map((d) => Date.parse(d)).filter((t) => !Number.isNaN(t)));
+const featCard = (a) => `<a class="feat" href="/i/${esc(a.slug)}" style="background:linear-gradient(135deg, ${esc(a.accent)}, color-mix(in srgb, ${esc(a.accent)} 55%, #000))">
+  <div class="fart">${a.media?.hero_url ? `<img src="${esc(a.media.hero_url)}" alt="" decoding="async" loading="lazy">`
+    : a.screenshots[0] ? `<div class="bgshot" style="background-image:url('${esc(a.screenshots[0])}')"></div>` : ''}</div>
+  <div class="info">${a.media?.hero_url ? `<div class="blur" style="background-image:url('${esc(a.media.hero_url)}')"></div>` : ''}<div class="k">${esc(a.category)}${a.media?.new ? '<span class="newm">New media</span>' : ''}</div>
+  <div class="t">${icon(a, 48)}<div><b>${esc(a.name)}</b><span>${esc(a.tagline || '')}</span></div></div></div></a>`;
+const newChip = (a) => (a.media?.new ? '<span class="newm">New media</span>' : '');
+const tile = (a) => `<a class="tile" href="/i/${esc(a.slug)}">${icon(a, 92)}<b>${esc(a.name)}</b><span>${a.media?.new ? newChip(a) : liveIn(a).length ? `<span class="pill">${esc(liveIn(a).join(' · '))}</span>` : esc(size(a.size_bytes))}</span></a>`;
+const listItem = (a) => `<a class="li" href="/i/${esc(a.slug)}">${icon(a, 56)}<div class="txt"><b>${esc(a.name)} ${newChip(a)}</b><span>${liveIn(a).length ? `<span class="pill">${esc(liveIn(a).join(' · '))}</span> · ` : ''}${esc(a.tagline || a.category)}</span></div><span class="get">View</span></a>`;
+const skeletonHome = () => `<div class="sk" style="height:210px;margin-top:12px;border-radius:22px"></div>` +
+  [1, 2].map(() => `<div class="sk" style="height:20px;width:160px;margin:28px 0 12px"></div><div style="display:flex;gap:14px">${'<div class="sk" style="width:92px;height:92px;border-radius:20px"></div>'.repeat(3)}</div>`).join('');
+
+/* ── app page ───────────────────────────────────────────────────────── */
+function statsRow(a, play) {
+  const cells = [
+    ['Version', a.version_name || play?.version],
+    ['Size', a.size_bytes != null ? size(a.size_bytes) : null],
+    ['Updated', a.updated_at ? new Date(a.updated_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : null],
+    ['Category', a.category],
+  ].filter(([, v]) => v);
+  return `<div class="stats" style="--n:${cells.length}">${cells.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>`;
+}
+async function appPage(slug) {
+  $('#back').hidden = false; $('#brand').hidden = true; $('#searchbox').hidden = true;
+  const m = $('#main');
+  m.innerHTML = `<div class="hero"><div class="sk" style="width:110px;height:110px;border-radius:24px"></div><div style="flex:1"><div class="sk" style="height:26px;width:60%"></div><div class="sk" style="height:16px;width:80%;margin-top:10px"></div></div></div>`;
+  let a;
+  try { a = await getJSON('/api/store/' + encodeURIComponent(slug)); }
+  catch (e) { m.innerHTML = `<div class="empty">${e.message === 'not found' ? 'This app isn’t in the store.' : 'Couldn’t load this app. Check your connection and try again.'}</div>`; return; }
+  document.title = `${a.name} · ${STORE_NAME}`;
+  const ios = a.platforms.find((p) => p.platform === 'ios');
+  let cta = '', hint = '';
+  if (DEVICE === 'android') {
+    cta = a.apk_url ? `<a class="btn" href="${esc(a.apk_url)}" download>Install</a>` : `<span class="btn" aria-disabled="true">Not for Android</span>`;
+    if (a.apk_url) hint = 'After it downloads, open it and allow installs from your browser if Android asks.';
+  } else if (DEVICE === 'ios') {
+    if (ios?.install_url) cta = `<a class="btn" href="${esc(ios.install_url)}">Install on iPhone</a>`, hint = 'Works only on iPhones registered for test builds.';
+    else if (ios) cta = `<span class="btn" aria-disabled="true">Via TestFlight</span>`, hint = 'This build is signed for the App Store — install it through TestFlight.';
+    else cta = `<span class="btn" aria-disabled="true">${a.apk_url ? 'Android only' : 'Not for iPhone'}</span>`;
+  } else {
+    cta = a.platforms.map((p) => `<a class="btn ${p.platform === 'android' ? '' : 'ghost'}" href="${esc(p.download_url)}">${esc(PLAT[p.platform] || p.platform)} · ${esc(p.artifact_type.toUpperCase())}</a>`).join('') || `<span class="btn" aria-disabled="true">No build yet</span>`;
+    hint = 'On a phone? Open this page there to install directly.';
+    const mac = MAC && a.platforms.find((p) => p.platform === 'macos');
+    if (mac) {
+      const others = a.platforms.filter((p) => p !== mac);
+      cta = `<a class="btn" href="${esc(mac.download_url)}" download>Download for Mac</a>` + others.map((p) => `<a class="btn ghost" href="${esc(p.download_url)}">${esc(PLAT[p.platform] || p.platform)} · ${esc(p.artifact_type.toUpperCase())}</a>`).join('');
+      hint = `Version ${mac.version_name || '—'} · ${size(mac.size_bytes)}. ` + (mac.artifact_type === 'zip' ? `Open the downloaded file to unpack it, then drag ${a.name} to Applications.`
+        : mac.artifact_type === 'dmg' ? `Open the downloaded file, then drag ${a.name} to Applications.` : 'Open the downloaded file and follow the steps.');
+    }
+  }
+  const play = playOf(a), apple = iosOf(a);
+  const storeBtns = [];
+  if (apple?.live) storeBtns.push({ ios: true, html: (primary) => `<a class="btn ${primary ? '' : 'ghost'}" href="${esc(apple.url)}" target="_blank" rel="noopener">${APPLE_SVG} ${primary ? 'Get it on the App Store' : 'App Store'}</a>` });
+  if (play?.live) storeBtns.push({ ios: false, html: (primary) => `<a class="btn ${primary ? '' : 'ghost'}" href="${esc(play.url)}" target="_blank" rel="noopener">${PLAY_SVG} ${primary ? 'Get it on Google Play' : 'Google Play'}</a>` });
+  if (storeBtns.length) {
+    // the visitor's own store leads when there is nothing to install from here for their device
+    storeBtns.sort((x, y) => (DEVICE === 'ios' ? (y.ios - x.ios) : (x.ios - y.ios)));
+    const nothingHere = DEVICE === 'ios' ? !ios : !a.platforms.length;
+    if (nothingHere) { cta = storeBtns.map((b, i) => b.html(i === 0)).join(''); hint = ''; }
+    else cta += storeBtns.map((b) => b.html(false)).join('');
+  }
+  const shots = a.media ? `<section class="sec" id="media" aria-label="Screenshots and videos"><div class="sk" style="height:320px"></div></section>`
+    : a.screenshots.length ? `<section class="sec"><div class="shots">${a.screenshots.map((s, i) => `<button data-shot="${i}" aria-label="Screenshot ${i + 1}"><img src="${esc(s)}" alt="" loading="lazy"></button>`).join('')}</div></section>` : '';
+  const whatsNew = a.release_notes ? `<section class="sec"><h3>What’s new</h3><div class="card"><div style="display:flex;justify-content:space-between;color:var(--ink-3);font-size:14px;margin-bottom:6px"><span>Version ${esc(a.version_name || '')}</span><span>${esc(ago(a.updated_at))}</span></div><div class="notes">${esc(a.release_notes)}</div></div></section>` : '';
+  const about = a.description ? `<section class="sec"><h3>About this app</h3><div class="notes clamp" id="desc">${esc(a.description)}</div><button class="more" id="more" hidden>More</button></section>` : '';
+  const hist = a.history.length ? `<section class="sec"><h3>Version history</h3><div class="card"><ul class="hist">${a.history.slice(0, 8).map((h) =>
+    `<li><div class="h">${esc(h.version_name || '—')}${h.platform !== 'android' ? ` · ${esc(PLAT[h.platform] || h.platform)}` : ''}<span>${esc(date(h.date))}</span></div>${h.release_notes ? `<p>${esc(h.release_notes)}</p>` : ''}${histAction(h)}</li>`).join('')}</ul></div></section>` : '';
+  const info = `<section class="sec"><h3>Information</h3><div class="card"><dl class="info">
+      ${a.version_name ? `<dt>Version</dt><dd>${esc(a.version_name)}${a.version_code != null ? ` (${a.version_code})` : ''}</dd>` : ''}
+      ${a.size_bytes != null ? `<dt>Size</dt><dd>${esc(size(a.size_bytes))}</dd>` : ''}
+      ${a.updated_at ? `<dt>Updated</dt><dd>${esc(date(a.updated_at))}</dd>` : ''}
+      <dt>Category</dt><dd>${esc(a.category)}</dd>
+      ${a.platforms.length ? `<dt>Here for</dt><dd>${a.platforms.map((p) => esc(PLAT[p.platform] || p.platform)).join(', ')}</dd>` : ''}
+      ${a.package_name ? `<dt>Package</dt><dd>${esc(a.package_name)}</dd>` : ''}
+      ${(a.public_stores || []).map((p) => `<dt>${esc(p.name)}</dt><dd>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(p.status)}</a>` : esc(p.status)}${p.version ? ' · ' + esc(p.version) : ''}${p.package_name && p.package_name !== a.package_name ? ' · ' + esc(p.package_name) : ''}</dd>`).join('')}
+    </dl></div></section>`;
+  const newBadge = a.media?.new ? `<span class="chip new">New media · v${esc(a.media.version)} · ${esc(date(a.media.updated_at))}</span>` : '';
+  const artHero = a.media?.hero_url ? `<div class="arthero"><img id="arthero" src="${esc(a.media.hero_url)}" alt="" decoding="async"></div>` : '';
+  m.innerHTML = `${artHero}<div class="hero">${icon(a, 110)}<div style="min-width:0"><h1>${esc(a.name)}</h1><div class="tl">${esc(a.tagline || '')}</div><span class="chip">${esc(a.category)}</span>${(a.public_stores || []).map((p) => `<span class="chip ${p.live ? 'live' : ''}">${p.live ? 'Live on ' + esc(p.name) : esc(p.name) + ' · ' + esc(p.status)}</span>`).join('')}${newBadge}</div></div>
+    <div class="cta">${cta}${hint ? `<div class="hint">${esc(hint)}</div>` : ''}</div>
+    ${statsRow(a, play)}
+    ${shots}<div class="twocol"><div>${whatsNew}${about}${hist}</div><div>${info}</div></div>`;
+  const d = $('#desc'), more = $('#more');
+  if (d && d.scrollHeight > d.clientHeight + 4) { more.hidden = false; more.onclick = () => { d.classList.remove('clamp'); more.hidden = true; }; }
+  m.querySelectorAll('[data-shot]').forEach((b) => b.onclick = () => openLightbox(a.screenshots, Number(b.dataset.shot)));
+  window.scrollTo(0, 0);
+  if (a.media) loadMedia(a, null);
+  if (ADMIN === 'signed-in') addShare(a);
+}
+
+/* Share button: only for a signed-in admin. */
+function addShare(a) {
+  const show = async () => {
+    if (!window.shareReady || !(await window.shareReady())) return;
+    const cta = $('.cta'); if (!cta || cta.querySelector('[data-share]')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost'; b.dataset.share = '1'; b.textContent = 'Share';
+    b.onclick = () => window.openShare(a.slug, a.name);
+    cta.insertBefore(b, cta.querySelector('.hint'));
+  };
+  if (window.shareReady) return show();
+  const s = document.createElement('script'); s.src = '/share.js'; s.onload = show; document.head.append(s);
+}
+
+/* ── versioned media: tabs per store/device, language switch, history ── */
+const MEDIA_UI = { tab: null, locale: null };
+const TABS = [
+  { id: 'iphone', label: 'App Store · iPhone', get: (g, l) => byLoc(g.app_store?.iphone, l) },
+  { id: 'ipad', label: 'App Store · iPad', get: (g, l) => byLoc(g.app_store?.ipad, l) },
+  { id: 'play', label: 'Google Play', get: (g, l) => [...byLoc(g.google_play?.phone, l), ...byLoc(g.google_play?.any, l)] },
+  { id: 'art', label: 'Header art', get: (g, l) => byLoc(g.app_store?.any, l) },
+];
+// Items for one locale; art kept outside a locale folder ('*') belongs to every locale.
+const byLoc = (dev, l) => (dev ? [...(dev[l] || []), ...(dev['*'] || [])] : []);
+const langName = (l) => { try { return new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' }).of(l); } catch { return l; } };
+const dur = (s) => s == null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const changeText = (c) => { const p = []; if (c?.added?.length) p.push(`${c.added.length} added`); if (c?.changed?.length) p.push(`${c.changed.length} changed`); if (c?.removed?.length) p.push(`${c.removed.length} removed`); return p.join(' · ') || 'no changes'; };
+
+async function loadMedia(a, version) {
+  const box = $('#media');
+  if (!box) return;
+  let d;
+  try { d = await getJSON(`/api/store/${encodeURIComponent(a.slug)}/media${version ? `?version=${version}` : ''}`); }
+  catch { box.innerHTML = '<div class="empty">Couldn’t load the screenshots.</div>'; return; }
+  if (!d.version) { box.remove(); return; }
+  const want = (navigator.language || 'en').toLowerCase();
+  if (!MEDIA_UI.locale || !d.locales.includes(MEDIA_UI.locale))
+    MEDIA_UI.locale = d.locales.find((l) => l.toLowerCase() === want) || d.locales.find((l) => want.startsWith(l.split('-')[0].toLowerCase())) || d.default_locale || '*';
+  renderMedia(a, d);
+}
+
+function renderMedia(a, d) {
+  const box = $('#media');
+  const loc = MEDIA_UI.locale;
+  const tabs = TABS.map((t) => ({ ...t, items: t.get(d.groups, loc) })).filter((t) => t.items.length);
+  if (!tabs.length) { box.innerHTML = ''; return; }
+  const pref = DEVICE === 'android' ? ['play', 'iphone'] : ['iphone', 'play'];
+  if (!tabs.some((t) => t.id === MEDIA_UI.tab)) MEDIA_UI.tab = (pref.map((id) => tabs.find((t) => t.id === id)).find(Boolean) || tabs[0]).id;
+  const tab = tabs.find((t) => t.id === MEDIA_UI.tab);
+  const old = d.version !== d.latest_version;
+  const langs = d.locales.length > 1 ? `<div class="seg" role="tablist" aria-label="Language">${d.locales.map((l) =>
+    `<button role="tab" data-loc="${esc(l)}" aria-selected="${l === loc}" title="${esc(langName(l))}">${esc(l.split('-')[0].toUpperCase())}</button>`).join('')}</div>` : '';
+  box.innerHTML = `<div class="mhead"><h3>Screenshots &amp; videos</h3>${langs}</div>
+    <div class="tabs" role="tablist" aria-label="Store and device">${tabs.map((t) => `<button role="tab" data-tab="${t.id}" aria-selected="${t.id === tab.id}">${esc(t.label)}</button>`).join('')}</div>
+    <div id="mpanel">${panel(tab)}</div>
+    <div class="mnote">${old ? `Showing media v${d.version} from ${esc(date(d.created_at))} (older). <button data-ver="">Show the latest</button>`
+      : `Media v${d.version} · ${esc(date(d.created_at))}${d.new ? ' · <span class="newm">New</span>' : ''}`}</div>
+    ${d.versions.length ? `<details class="mhist"${old ? ' open' : ''}><summary>Media history · ${d.versions.length} version${d.versions.length > 1 ? 's' : ''}</summary><div class="card"><ul class="hist">${d.versions.map((v) =>
+      `<li><div class="h">v${v.version}${v.version === d.version ? ' · shown' : ''}<span>${esc(date(v.date))}${v.version !== d.version ? ` · <button data-ver="${v.version}">View</button>` : ''}</span></div><p>${esc(v.version === 1 && !v.changes?.removed?.length && !v.changes?.changed?.length ? `First version · ${v.items} files` : changeText(v.changes))}${
+        [...(v.changes?.changed || []), ...(v.changes?.added || []), ...(v.changes?.removed || []).map((x) => x + ' (removed)')].length && v.version > 1
+          ? `<br><small style="color:var(--ink-3)">${esc([...(v.changes.changed || []), ...(v.changes.added || []), ...(v.changes.removed || []).map((x) => x + ' (removed)')].slice(0, 4).join(' · '))}${[...(v.changes.changed || []), ...(v.changes.added || []), ...(v.changes.removed || [])].length > 4 ? ' …' : ''}</small>` : ''}</p></li>`).join('')}</ul></div></details>` : ''}`;
+  box.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { MEDIA_UI.tab = b.dataset.tab; renderMedia(a, d); });
+  box.querySelectorAll('[data-loc]').forEach((b) => b.onclick = () => { MEDIA_UI.locale = b.dataset.loc; renderMedia(a, d); });
+  box.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => loadMedia(a, b.dataset.ver ? Number(b.dataset.ver) : null));
+  const shots = tab.items.filter((i) => i.kind === 'screenshot');
+  box.querySelectorAll('[data-mshot]').forEach((b) => b.onclick = () => openLightbox(shots.map((x) => x.url), Number(b.dataset.mshot)));
+  // the page hero follows the language too
+  const hero = $('#arthero');
+  const art = byLoc(d.groups.app_store?.any, loc);
+  const h = art.find((i) => i.kind === 'header') || art.find((i) => i.kind === 'universal');
+  if (hero && h && !old) hero.src = h.web_url;
+}
+
+function panel(tab) {
+  const shots = tab.items.filter((i) => i.kind === 'screenshot');
+  const shot = (i) => `<button data-mshot="${shots.indexOf(i)}" style="aspect-ratio:${i.width} / ${i.height}" aria-label="Screenshot ${i.position}"><img src="${esc(i.web_url)}" alt="" loading="lazy" decoding="async"></button>`;
+  const video = (i) => `<div style="aspect-ratio:${i.width} / ${i.height}"><video controls playsinline preload="none" poster="${esc(i.poster_url || '')}" aria-label="App preview ${i.position}"><source src="${esc(i.url)}" type="${esc(i.content_type)}"></video><span class="vtag">Preview · ${esc(dur(i.duration_s))}</span></div>`;
+  if (tab.id === 'art') {
+    const order = ['header', 'universal', 'search'];
+    const name = { header: 'Product page header · 21:9', universal: 'Universal · 16:9', search: 'Search results · 3:2' };
+    return `<div class="art">${tab.items.slice().sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind)).map((i) =>
+      `<figure class="${i.kind === 'header' ? 'wide' : ''}"><a class="frame" href="${esc(i.url)}" target="_blank" rel="noopener" style="display:block;aspect-ratio:${i.width} / ${i.height}"><img src="${esc(i.web_url)}" alt="" loading="lazy" decoding="async"></a><figcaption>${esc(name[i.kind])} · ${i.width}×${i.height}</figcaption></figure>`).join('')}</div>`;
+  }
+  const fg = tab.items.find((i) => i.kind === 'feature_graphic');
+  const vids = tab.items.filter((i) => i.kind === 'preview');
+  const col = tab.id === 'ipad' ? 'min(72%, 320px)' : 'min(46%, 220px)';
+  return `${fg ? `<div class="fg"><img src="${esc(fg.web_url)}" alt="Feature graphic" loading="lazy"></div>` : ''}
+    <div class="mrow" style="--col:${col}">${vids.map(video).join('')}${shots.map(shot).join('')}</div>`;
+}
+
+function openLightbox(list, i) {
+  const t = $('#lbtrack');
+  t.innerHTML = list.map((s) => `<img src="${esc(s)}" alt="">`).join('');
+  $('#lb').classList.add('on'); document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => { t.scrollLeft = t.clientWidth * i; });
+}
+const closeLightbox = () => { $('#lb').classList.remove('on'); document.body.style.overflow = ''; };
+$('#lbx').onclick = closeLightbox;
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+/* ── routing: "/" and "/i/<slug>", in-page navigation without reloads ── */
+function route() {
+  const m = location.pathname.match(/^\/i\/([^/]+)\/?$/);
+  if (m) appPage(decodeURIComponent(m[1])); else home($('#q').value);
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="/"]');
+  if (!a || a.hasAttribute('download') || e.metaKey || e.ctrlKey || a.id === 'admin' || /^\/(download|icon|media)\//.test(a.getAttribute('href'))) return;
+  e.preventDefault();
+  if (a.getAttribute('href') !== location.pathname) history.pushState(null, '', a.getAttribute('href'));
+  route();
+});
+window.addEventListener('popstate', route);
+$('#q').addEventListener('input', (e) => home(e.target.value));
+window.addEventListener('scroll', () => $('#top').classList.toggle('scrolled', scrollY > 4), { passive: true });
+
+route();
+getJSON('/api/store').then((d) => { STORE = d; if (!/^\/i\//.test(location.pathname)) home($('#q').value); })
+  .catch(() => { if (!/^\/i\//.test(location.pathname)) $('#main').innerHTML = '<div class="empty">Couldn’t load the store. Check your connection and pull to refresh.</div>'; });
+</script>
+</body>
+</html>

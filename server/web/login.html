@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · {{STORE_NAME}}</title><style>
+:root{color-scheme:light dark;--bg:#F6F7F9;--card:#fff;--ink:#111827;--ink2:#4B5563;--line:rgba(17,24,39,.14);--a:#2563EB;--ai:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0B0D12;--card:#151922;--ink:#EEF1F6;--ink2:#B7BECB;--line:rgba(238,241,246,.16);--a:#6EA0FF;--ai:#0B0D12}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+form{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 24px;display:grid;gap:14px}
+h1{margin:0;font-size:22px}label{font-size:14px;color:var(--ink2);display:grid;gap:6px}
+input,button{font:inherit;min-height:48px;border-radius:12px;padding:0 14px;width:100%}input{border:1px solid var(--line);background:var(--bg);color:inherit}
+button{border:0;background:var(--a);color:var(--ai);font-weight:600;cursor:pointer}p{margin:0;font-size:14px;color:var(--ink2)}#err{color:#dc2626}
+</style></head><body>
+<form id="f"><h1>{{STORE_NAME}} admin</h1>
+<label>Admin token<input id="t" type="password" autocomplete="current-password" required autofocus></label>
+<p id="err" role="alert" hidden></p><button>Sign in</button>
+<p>It is the <code>ADMIN_TOKEN</code> line in the store's <code>.env</code> file.</p></form>
+<script>
+document.getElementById('f').onsubmit = async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('err'); err.hidden = true;
+  try {
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: document.getElementById('t').value.trim() }) });
+    if (r.ok) return location.reload();
+    err.textContent = (await r.json()).error;
+  } catch { err.textContent = 'The store did not answer. Is it running?'; }
+  err.hidden = false;
+};
+</script></body></html>

@@ -1,0 +1,13 @@
+{
+  "name": "sideshelf",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Your own app store: build, sign, host and share your apps from one small server.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "setup": "node setup.js",
+    "start": "node server/index.js",
+    "test": "node --test server/test/*.test.js"
+  }
+}

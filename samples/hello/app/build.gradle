@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.example.hello'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.example.hello'
+        minSdk 24
+        targetSdk 34
+        versionCode 3
+        versionName '1.2.0'
+    }
+    buildTypes { release { minifyEnabled false } }
+}
