@@ -111,7 +111,7 @@ Found a hole? Please report it privately, through *Security → Report a vulnera
 
 - `.ipa` files can only be added when the store runs on macOS, and must already be signed. iPhones install from the page only over HTTPS.
 - Desktop files are stored as they are. The store does not check who signed them.
-- Native Android builds are tested from start to finish. Flutter, Capacitor and React Native support is new and not yet proven on real projects: please report what breaks.
+- Native Android, Flutter and Capacitor builds are tested from start to finish with small new projects. React Native is not tested yet: please report what breaks.
 - Builds run one at a time. On ARM computers the Android tools run emulated, which is slower.
 - The store runs next to Docker, not inside it: it starts the build containers itself.
 
