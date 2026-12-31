@@ -44,7 +44,14 @@ fastlane/metadata/android/en-US/
   full_description.txt           description
   changelogs/<version code>.txt  what's new (or default.txt)
   images/phoneScreenshots/*.png  screenshots, in name order
+  images/featureGraphic.png      1024 x 500
+fastlane/creative/ios/
+  header_21x9.png                the wide picture on the home page and on top of the app's page
+fastlane/screenshots/ios/en-US/  App Store screenshots
+fastlane/previews/ios/en-US/     App Store preview videos (needs ffmpeg on the store's computer)
 ```
+
+`header_21x9.png` makes the biggest difference: without it, the home page shows a plain colour.
 
 ## Store data
 

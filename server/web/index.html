@@ -18,6 +18,8 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
   .app{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
   .app h3{margin:0 0 2px;font-size:16px}
+  .ico{float:right;border-radius:11px;margin-left:12px}
+  .grid .app button,.grid .app .ghost{padding-left:9px;padding-right:9px;font-size:13px}
   .pkg{color:var(--muted);font-size:12px;font-family:ui-monospace,monospace;word-break:break-all}
   .row{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
   .ver{font-size:13px;color:var(--muted)}
@@ -100,7 +102,7 @@ let last = '';
 async function load() {
   const apps = await api('/apps'), now = JSON.stringify(apps);
   if (now === last) return; last = now;
-  $('#apps').innerHTML = apps.length ? apps.map((a) => `<div class="app" data-slug="${esc(a.slug)}"><h3>${esc(a.name)}</h3>
+  $('#apps').innerHTML = apps.length ? apps.map((a) => `<div class="app" data-slug="${esc(a.slug)}"><img class="ico" src="/icon/${esc(a.slug)}" alt="" width="44" height="44" onerror="this.remove()"><h3>${esc(a.name)}</h3>
     <div class="pkg">${esc(a.package_name || a.slug)}</div>
     <div class="row">${a.platforms.map((p) => `<span class="plat">${esc(PL[p.platform])} <b>${esc(p.version_name || '?')}</b>${p.version_code != null ? ` (${esc(p.version_code)})` : ''}</span>`).join('') || '<span class="ver">No build yet</span>'}</div>
     <div class="row">${a.source_type === 'upload' ? '' : '<button class="primary" data-do="build">Build</button>'}

@@ -2,7 +2,7 @@
 
 Your own app store. Point it at a project, and it builds, signs, hosts and shares the app from one small server you run yourself.
 
-![The store page on a phone, an app's page, and the admin side](docs/store.png)
+![The store on a phone: the home page, an app's page, and its screenshots](docs/store.jpg)
 
 - **Builds** Android apps from a Git repository or a local folder: native, Flutter, React Native, Capacitor
 - **Signs** them with your key, in a separate container your project's build scripts never touch
@@ -74,6 +74,8 @@ It reads the address and admin token from the store's own `.env`. The assistant 
 
 ## How it works
 
+![The admin side: every app with its version, and buttons to build, upload and edit](docs/admin.jpg)
+
 ```mermaid
 flowchart LR
   you["You, or your AI"] -->|admin token| admin["Admin :8096<br>this computer only"]
@@ -116,13 +118,16 @@ Found a hole? Please report it privately, through *Security → Report a vulnera
 
 - [Running it for good](docs/running.md): start at boot, HTTPS, share links, backup, updates
 - [Settings](docs/configuration.md): everything `.env` understands
-- [API](docs/api.md): uploads from CI, store data, update checks
+- [API](docs/api.md): uploads from CI, store data, update checks, and how to give an app a rich page
+
+The apps in the pictures are invented; their art was made with AI.
 
 ## Working on it
 
 ```sh
 npm test                               # server
 npm ci --prefix mcp && npm test --prefix mcp   # MCP server
+node server/test/e2e.mjs gradle samples/hello   # a real build, with the store running
 ```
 
 `AGENTS.md` explains how the code is laid out, for people and AI alike.

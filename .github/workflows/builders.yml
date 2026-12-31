@@ -1,0 +1,38 @@
+# Builds real apps with every builder image. Slow, so only when the builders change, or by hand.
+name: builders
+on:
+  workflow_dispatch:
+  push: { branches: [main], paths: ['builder/**', 'setup.js', 'server/build-runner.js', '.github/workflows/builders.yml'] }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { app: [gradle, flutter, capacitor] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - name: Set up the store
+        run: |
+          case ${{ matrix.app }} in flutter) b='--builder flutter';; capacitor) b='--builder gradle-jdk21';; esac
+          node setup.js $b
+          nohup npm start > store.log 2>&1 &
+          sleep 3
+      - if: matrix.app == 'gradle'
+        run: node server/test/e2e.mjs gradle samples/hello
+      - if: matrix.app == 'flutter'
+        run: |
+          mkdir -p /tmp/w && docker run --rm -v /tmp/w:/w -w /w --entrypoint bash sideshelf-builder-flutter:latest -c 'flutter create --platforms=android --org com.example shelf_flutter && chmod -R a+rwX .'
+          node server/test/e2e.mjs flutter /tmp/w/shelf_flutter
+      - if: matrix.app == 'capacitor'
+        run: |
+          mkdir -p ~/cap/www && cd ~/cap && echo '<h1>Hi</h1>' > www/index.html && echo '{"name":"cap","version":"1.0.0"}' > package.json
+          npm i @capacitor/core @capacitor/android && npm i -D @capacitor/cli
+          npx cap init Cap com.example.cap --web-dir www && npx cap add android
+          printf 'node_modules\n' > .gitignore && git init -q -b main . && git add -A && git -c user.name=t -c user.email=t@example.com commit -qm t
+          git config --global url."$HOME/".insteadOf https://local.test/
+          cd "$GITHUB_WORKSPACE" && node server/test/e2e.mjs gradle-jdk21 https://local.test/cap
+      - if: failure()
+        run: tail -50 store.log

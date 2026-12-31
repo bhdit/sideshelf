@@ -24,6 +24,7 @@ description: Find out why a build in this Sideshelf store failed and fix the cau
 | `Could not resolve`, `timed out` | Network or a private package server. Try once more, then look at the address |
 | A file such as `google-services.json` or `key.properties` is missing | It is kept out of Git. Use a `local` source folder that has it |
 | `no node_modules`, or an old version of the web page in the app | A `local` Capacitor or React Native folder is used as it is: install packages, build and run `npx cap sync android` there first |
+| `another app in this store already has this package id` | The app was added twice (look at archived ones too), or copied from a template. Bring the old entry back, or change the application id |
 | `lower than the published`, `not this app's package` | See the skill `release-app` |
 
 4. Fix the cause in the project or with `update_app`, then `start_build` **once** and wait for it. If the same error comes back, stop and tell the user what you found.
