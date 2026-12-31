@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Your own app store: build, sign, host and share your apps from one small server.",
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "AGPL-3.0-only",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "setup": "node setup.js",

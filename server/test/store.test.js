@@ -24,7 +24,7 @@ const admin = (method, p, o = {}) => call(srv.PORT, method, p, { ...o, headers: 
 
 test.before(async () => {
   const [PORT, PUBLIC_PORT, SHARE_PORT] = [await freePort(), await freePort(), await freePort()];
-  const log = [], child = spawn(process.execPath, ['server/index.js'], { cwd: ROOT, env: { PATH: process.env.PATH, HOME: TMP, ENV_FILE: '/nonexistent', DATA_DIR: TMP, ADMIN_TOKEN: ADMIN, PORT, PUBLIC_PORT, SHARE_PORT, STORE_NAME: 'A <b> store' } });
+  const log = [], child = spawn(process.execPath, ['server/index.js'], { cwd: ROOT, env: { PATH: process.env.PATH, HOME: TMP, ENV_FILE: '/nonexistent', DATA_DIR: TMP, ADMIN_TOKEN: ADMIN, PORT, PUBLIC_PORT, SHARE_PORT, STORE_NAME: 'A <b> store', SOURCE_URL: 'https://code.example/?a=1&b="2' } });
   for (const s of [child.stdout, child.stderr]) s.on('data', (d) => log.push(String(d)));
   for (let i = 0; i < 100 && !log.join('').includes('admin: http'); i++) await new Promise((r) => setTimeout(r, 50));
   assert.ok(log.join('').includes('admin: http'), log.join(''));
@@ -144,6 +144,10 @@ test('the store page answers to known names only', async () => {
   for (const h of ['localhost:1', '192.168.1.5:8097', '[::1]:8097', 'nas:8097', 'store.local']) assert.equal(await as(h), 200, h);
   assert.equal(await as('evil.example:8097'), 403);
   assert.equal((await call(srv.PORT, 'GET', '/api/store', { headers: { host: 'evil.example' } })).status, 403);
+});
+test('the store page links to the source code that SOURCE_URL names', async () => {
+  const { text } = await call(srv.PUBLIC_PORT, 'GET', '/');
+  assert.ok(text.includes('href="https://code.example/?a=1&amp;b=&quot;2"')); assert.ok(!text.includes('{{'));
 });
 test('a download that the visitor stops does not leave the file open', async () => {
   const f = path.join(TMP, 'big.dmg'); fs.writeFileSync(f, Buffer.alloc(8e6, 1));

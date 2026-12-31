@@ -32,7 +32,7 @@ const send = (res, code, body, headers = {}) => {
 };
 const PAGE_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin' };
 const page = (res, file, admin = '') => send(res, 200, fs.readFileSync(path.join(WEB, file), 'utf8')
-  .replaceAll('{{ADMIN}}', admin).replaceAll('{{STORE_NAME}}', () => esc(config.STORE_NAME)), PAGE_HEADERS);
+  .replaceAll('{{ADMIN}}', admin).replaceAll('{{STORE_NAME}}', () => esc(config.STORE_NAME)).replaceAll('{{SOURCE_URL}}', () => esc(config.SOURCE_URL)), PAGE_HEADERS);
 
 // Links follow the address the visitor used; opened on this computer they use PUBLIC_BASE.
 function reqBase(req) {

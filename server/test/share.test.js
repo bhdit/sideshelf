@@ -279,7 +279,9 @@ test('share port: page, download, range, counters, and one identical 404 for eve
     const html = page.body.toString();
     assert.match(html, /Download/);
     assert.match(html, /DEMO &lt;b&gt;app&lt;\/b&gt;/, 'escaped app name');
-    assert.ok(!/<script|<link|https?:\/\//.test(html), 'no scripts or external resources');
+    const src = '<a class="src" href="https://github.com/bhdit/sideshelf"';
+    assert.ok(html.includes(src), 'links to the source code');
+    assert.ok(!/<script|<link|https?:\/\//.test(html.replace(src, '')), 'no scripts, external resources or other links');
     assert.match(html, new RegExp(`href="/s/${live}/file"`));
     const h = page.headers;
     assert.equal(h['cache-control'], 'private, no-store, no-transform'); assert.match(h['x-robots-tag'], /noindex/);

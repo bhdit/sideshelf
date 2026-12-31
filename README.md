@@ -13,7 +13,7 @@ Your own app store. Point it at a project, and it builds, signs, hosts and share
 
 The server has no npm dependencies and keeps its data in one folder.
 
-**Free for non-commercial use.** The source is open to read, change and share, but not to use in or for a commercial product. See [Licence](#licence).
+**Free and open source**, under the [AGPL-3.0](LICENSE). Improvements are welcome: see [Contributing](CONTRIBUTING.md).
 
 ## Quick start
 
@@ -137,6 +137,11 @@ node server/test/e2e.mjs gradle samples/hello   # a real build, with the store r
 
 Copyright 2026 BHDIT S.R.L.
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, change and share Sideshelf for any **non-commercial** purpose: personal projects, study, research, hobby work, charities, schools and public bodies. You may not use it in or for a commercial product or service. For that, ask for a separate licence.
+[GNU Affero General Public License, version 3](LICENSE) (`AGPL-3.0-only`). In short:
 
-This makes it *source-available*, not "open source" as the Open Source Initiative defines it. The licence text decides; this is only a summary.
+- Use it, change it and share it, at home or at work.
+- If you give Sideshelf or a changed version to others, give them its source code under the same licence.
+- If others use your changed version over a network, offer them its source too. Set `SOURCE_URL` to where your code is, and the store and share pages link to it.
+- The apps you build and host with it keep their own licence.
+
+The licence text decides; this is only a summary.

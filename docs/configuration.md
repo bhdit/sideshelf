@@ -7,6 +7,7 @@ Settings live in `.env` in the store's folder, one `NAME=value` per line, withou
 | Setting | Default | Meaning |
 |---|---|---|
 | `STORE_NAME` | `Sideshelf` | The name people see |
+| `SOURCE_URL` | this repository | The *Source code* link on the store and share pages. Changed the code? Point it to your version |
 | `PUBLIC_BASE` | `http://localhost:8097` | The address phones use for the store page. Install links are made from it |
 | `SHARE_BASE` | empty (off) | The public `https://` address that leads to `SHARE_PORT`, without a path |
 | `PORT`, `HOST` | `8096`, `127.0.0.1` | Admin side. Keep it on this computer |

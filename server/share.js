@@ -109,13 +109,14 @@ function pageHtml(r) {
 main{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 24px}
 h1{margin:0 0 4px;font-size:24px;letter-spacing:-.01em;overflow-wrap:anywhere}p{margin:0}.meta{color:var(--ink2);font-size:15px}
 a.btn{display:block;margin:22px 0 14px;padding:14px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600;text-align:center;text-decoration:none}
-a.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.small{color:var(--ink2);font-size:14px;margin-top:10px}</style></head>
+a.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}.small{color:var(--ink2);font-size:14px;margin-top:10px}.src{color:inherit}</style></head>
 <body><main><h1>${esc(r.name)}</h1>
 <p class="meta">Version ${esc(ver)} · ${esc(size(r.size))}</p>
 <a class="btn" href="/s/${esc(r.token)}/file">Download</a>
 <p class="small">${esc(hint)}</p>
 <p class="small">${r.expires_at ? `Link works until ${esc(whenText(r.expires_at))}.` : 'Link works until the owner switches it off.'}</p>
-<p class="small">${esc(r.one_time ? T.once : T.note)}</p></main></body></html>`;
+<p class="small">${esc(r.one_time ? T.once : T.note)}</p>
+<p class="small"><a class="src" href="${esc(config.SOURCE_URL)}" target="_blank" rel="noopener noreferrer">Source code of this store</a></p></main></body></html>`;
 }
 
 function serveFile(req, res, r) {

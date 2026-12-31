@@ -23,6 +23,8 @@ fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
 module.exports = {
   ROOT, DATA_DIR, PORT, PUBLIC_PORT, SHARE_PORT,
   STORE_NAME: env('STORE_NAME', 'Sideshelf'),
+  // The AGPL asks a changed version to offer its users the source: the store and share pages link here.
+  SOURCE_URL: env('SOURCE_URL', 'https://github.com/bhdit/sideshelf'),
   // Admin port: this computer only, unless you change it. Phones use the public port.
   HOST: env('HOST', '127.0.0.1'),
   PUBLIC_HOST: env('PUBLIC_HOST', '127.0.0.1'),

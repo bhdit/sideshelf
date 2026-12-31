@@ -171,6 +171,7 @@
   .lb .track img { flex: 0 0 100%; height: 100%; object-fit: contain; scroll-snap-align: center; padding: 56px 12px 24px; }
   .lb .x { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 22px; }
   footer { color: var(--ink-3); font-size: 13px; text-align: center; padding: 36px 16px calc(28px + env(safe-area-inset-bottom)); }
+  footer a { color: inherit; text-decoration: underline; }
 
   @media (min-width: 760px) {
     .row { grid-auto-columns: 110px; }
@@ -190,7 +191,7 @@
   </div>
 </header>
 <main class="wrap" id="main"></main>
-<footer id="foot">{{STORE_NAME}}</footer>
+<footer id="foot">{{STORE_NAME}} · <a href="{{SOURCE_URL}}" target="_blank" rel="noopener noreferrer">Source code</a></footer>
 <div class="lb" id="lb" role="dialog" aria-label="Screenshots"><div class="track" id="lbtrack"></div><button class="x" id="lbx" aria-label="Close">✕</button></div>
 
 <script>
