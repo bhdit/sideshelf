@@ -1,3 +1,5 @@
+Required Notice: Copyright 2026 BHDIT S.R.L. (https://bhdit.com)
+
 # PolyForm Noncommercial License 1.0.0
 
 <https://polyformproject.org/licenses/noncommercial/1.0.0>

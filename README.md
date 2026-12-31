@@ -135,6 +135,8 @@ node server/test/e2e.mjs gradle samples/hello   # a real build, with the store r
 
 ## Licence
 
+Copyright 2026 BHDIT S.R.L.
+
 [PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, change and share Sideshelf for any **non-commercial** purpose: personal projects, study, research, hobby work, charities, schools and public bodies. You may not use it in or for a commercial product or service. For that, ask for a separate licence.
 
 This makes it *source-available*, not "open source" as the Open Source Initiative defines it. The licence text decides; this is only a summary.
